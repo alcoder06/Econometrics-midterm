@@ -14,10 +14,11 @@ const StudyPlayer = (() => {
 
   /* ---------- pack state ---------- */
   let PACK = null, OPTS = {}, active = false, booted = false;
-  let SECS = [], SEC = {}, QS = [], QM = {}, TAG2SEC = {}, EXAM = {}, MARKUP = "md";
+  let SECS = [], SEC = {}, QS = [], QM = {}, TAG2SEC = {}, EXAM = {}, MARKUP = "md", WR = [];
   const rich_ = s => rich(s, MARKUP);
   const inl_ = s => richInline(s, MARKUP);
   const bySec = id => QS.filter(q => q.sec === id);
+  const wrSec = id => WR.filter(w => w.sec === id);
   const secName = id => (SEC[id] ? SEC[id].name : id);
   const secShort = id => (SEC[id] ? SEC[id].short : id);
   const scls = id => "sc-" + (SEC[id] ? SEC[id].ci : 0);
@@ -30,6 +31,7 @@ const StudyPlayer = (() => {
     const ids = new Set(pack.sections.map(s => s.id));
     pack.questions = pack.questions.filter(q => q && ids.has(String(q.sec)) && Array.isArray(q.o) && q.o.length >= 2 && Number.isInteger(q.a) && q.a >= 0 && q.a < q.o.length)
       .map((q, i) => Object.assign({}, q, { id: String(q.id || "q" + i), d: [1, 2, 3].includes(q.d) ? q.d : 2, t: q.t || "general", v: Array.isArray(q.v) ? q.v.filter(v => v && Array.isArray(v.o) && Number.isInteger(v.a) && v.a < v.o.length) : [] }));
+    pack.written = (Array.isArray(p.written) ? p.written : []).filter(w => w && ids.has(String(w.sec)) && w.q && w.a).map((w, i) => Object.assign({}, w, { id: String(w.id || "w" + i), kind: w.kind === "disc" ? "disc" : "ex" }));
     if (!pack.exam || !pack.exam.perSection) {
       const total = (pack.exam && pack.exam.total) || 20, n = pack.sections.length, per = {};
       pack.sections.forEach((s, i) => { per[s.id] = Math.floor(total / n) + (i < total % n ? 1 : 0); });
@@ -40,7 +42,7 @@ const StudyPlayer = (() => {
   function loadPackState(p) {
     PACK = p; MARKUP = p.markup === "html" ? "html" : "md";
     SECS = p.sections; SEC = Object.fromEntries(SECS.map(s => [s.id, s]));
-    QS = p.questions; QM = Object.fromEntries(QS.map(q => [q.id, q]));
+    QS = p.questions; QM = Object.fromEntries(QS.map(q => [q.id, q])); WR = p.written || [];
     EXAM = p.exam.perSection;
     TAG2SEC = {};
     Object.entries(p.learn || {}).forEach(([sid, L]) => (L.topics || []).forEach(tp => (tp.tags || []).forEach(t => { const k = sid + ":" + t; if (!TAG2SEC[k]) TAG2SEC[k] = { sec: sid, topic: tp.id, title: tp.title }; })));
@@ -52,7 +54,7 @@ const StudyPlayer = (() => {
   /* ---------- storage ---------- */
   const lsGet = k => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
-  const freshP = () => ({ v: 1, q: {}, sessions: [], mocks: [], days: {}, updatedAt: 0 });
+  const freshP = () => ({ v: 1, q: {}, w: {}, sessions: [], mocks: [], days: {}, updatedAt: 0 });
   const LS_S = "econprep.settings.v1";
   const DEF = { sfx: true, sfxVol: 0.6, musicVol: 0.35, station: "pads", shuffle: true, fresh: false, size: "10", order: "smart", theme: "", dsems: null, mockTimer: 0, mockFresh: true, lastPack: "" };
   let ST = Object.assign({}, DEF, lsGet(LS_S) || {});
@@ -67,12 +69,14 @@ const StudyPlayer = (() => {
     const ss = new Map(); [...(a.sessions || []), ...(b.sessions || [])].forEach(s => ss.set(s.id, s)); out.sessions = [...ss.values()].sort((m, n) => m.t - n.t).slice(-150);
     const mk = new Map(); [...(a.mocks || []), ...(b.mocks || [])].forEach(s => mk.set(s.id, s)); out.mocks = [...mk.values()].sort((m, n) => m.t - n.t).slice(-40);
     const days = Object.assign({}, a.days || {}); Object.entries(b.days || {}).forEach(([d, v]) => { if (!days[d] || (v.n || 0) > (days[d].n || 0)) days[d] = v; }); out.days = days;
+    const wids = new Set([...Object.keys(a.w || {}), ...Object.keys(b.w || {})]);
+    wids.forEach(id => { const x = (a.w || {})[id], y = (b.w || {})[id]; out.w[id] = !x ? y : !y ? x : ((y.t || 0) > (x.t || 0) ? y : x); });
     out.updatedAt = Math.max(a.updatedAt || 0, b.updatedAt || 0);
     return out;
   }
   function openProgress() {
     LS_P = OPTS.preview ? `studypack.preview.${PACK.id}` : (PACK.storage && PACK.storage.local) || `studypack.progress.${PACK.id}`;
-    P = Object.assign(freshP(), lsGet(LS_P) || {});
+    P = Object.assign(freshP(), lsGet(LS_P) || {}); if (!P.w) P.w = {};
     remote.ref = null; remote.on = false;
     if (OPTS.remote && !OPTS.preview) connectRemote();
   }
@@ -148,7 +152,7 @@ const StudyPlayer = (() => {
     };
     send();
   }
-  const VIEW_PATH = { home: "home", learn: "learn", ex: "exercises", diff: "difficulty", mock: "mock-exam", fix: "fix-it", progress: "progress", packs: "subjects" };
+  const VIEW_PATH = { home: "home", learn: "learn", ex: "exercises", written: "written", diff: "difficulty", mock: "mock-exam", fix: "fix-it", progress: "progress", packs: "subjects" };
   function trackView() {
     const { r, a } = route(); if (!VIEW_PATH[r] || !PACK) return;
     const path = r === "packs" ? "/subjects" : `/${PACK.id}/${VIEW_PATH[r]}${r === "learn" && a ? "/" + a : ""}`;
@@ -291,8 +295,8 @@ const StudyPlayer = (() => {
 
   /* ---------- routing ---------- */
   function route() { const h = (location.hash || "#home").slice(1); const parts = h.split("-"); return { r: parts[0] || "home", a: parts[1] || "", s: parts.slice(2).join("-") }; }
-  const NAV = [["home", "Home", "home"], ["learn", "Learn", "book"], ["ex", "Exercises", "target"], ["diff", "By difficulty", "layers"], ["mock", "Mock exam", "clip"], ["fix", "Fix-it", "fix"], ["progress", "Progress", "chart"]];
-  const MOBILE_NAV = ["home", "learn", "ex", "fix", "progress"];
+  const NAV = [["home", "Home", "home"], ["learn", "Learn", "book"], ["ex", "Exercises", "target"], ["written", "Written", "file"], ["diff", "By difficulty", "layers"], ["mock", "Mock exam", "clip"], ["fix", "Fix-it", "fix"], ["progress", "Progress", "chart"]];
+  const MOBILE_NAV = ["home", "learn", "ex", "written", "fix", "progress"];
   function buildNav() {
     const item = ([r, label, icon]) => `<a class="nav-i" href="#${r}" data-nav="${r}">${ic(icon)}<span>${label}</span>${r === "fix" ? '<span class="nav-count" hidden>0</span>' : ""}</a>`;
     $(".nav").innerHTML = NAV.map(item).join("");
@@ -308,10 +312,12 @@ const StudyPlayer = (() => {
     if (!active || !PACK) return;
     const { r, a, s } = route(); const v = $("#view");
     const navKey = r === "play" ? (S && S.mock ? "mock" : S && S.mode === "fix" ? "fix" : S && S.mode === "diff" ? "diff" : "ex") : r;
+    $$('[data-nav="written"]').forEach(el => { el.hidden = !WR.length; });
     $$("[data-nav]").forEach(el => el.classList.toggle("on", el.dataset.nav === navKey || ((navKey === "diff" || navKey === "mock") && el.dataset.nav === "ex" && !!el.closest(".tabbar"))));
     let html = "";
     if (r === "learn") html = a && SEC[a] ? vLearn(a) : vLearnIndex();
     else if (r === "ex") html = vEx();
+    else if (r === "written") html = WR.length ? vWritten(SEC[a] && wrSec(a).length ? a : "") : vEx();
     else if (r === "diff") html = vDiff();
     else if (r === "mock") html = vMock();
     else if (r === "fix") html = vFix();
@@ -352,7 +358,7 @@ const StudyPlayer = (() => {
         <div class="grid three"><div class="tile"><span class="v tabnum">${tt.seen}<span class="small muted">/${QS.length}</span></span><span class="l">questions tried</span></div><div class="tile"><span class="v">${tt.acc == null ? "—" : pct(tt.acc)}</span><span class="l">accuracy</span></div><div class="tile"><span class="v">${best ? best.c + "/" + best.n : "—"}</span><span class="l">best mock exam</span></div></div></div></section>
       <section class="card stack"><h3>Next best steps</h3><div class="next-steps">${stepHTML || '<p class="muted">You\'re all caught up. Take a mock exam!</p>'}</div></section>
       <section class="stack"><div class="row between"><h3>Your sections</h3><a class="btn sm ghost" href="#progress">Full progress</a></div>
-      <div class="grid">${st.map(x => `<div class="card semcard ${scls(x.s.id)}"><div class="top">${secNum(x.s.id)}<div><h3>${esc(x.s.name)}</h3><div class="lvl">${level(x.mastery)} · ${pct(x.mastery)}</div></div></div>${meter(x.mastery, x.s.id)}<div class="meta"><span>${x.seen}/${x.total} tried</span><span>${x.acc == null ? "no answers yet" : pct(x.acc) + " correct"}</span></div><div class="row">${PACK.learn[x.s.id] ? `<a class="btn sm ghost" href="#learn-${x.s.id}">${ic("book")}Learn</a>` : ""}<button type="button" class="btn sm" data-act="start-sec" data-sec="${x.s.id}">${ic("target")}Practice</button></div></div>`).join("")}</div></section>`;
+      <div class="grid">${st.map(x => `<div class="card semcard ${scls(x.s.id)}"><div class="top">${secNum(x.s.id)}<div><h3>${esc(x.s.name)}</h3><div class="lvl">${level(x.mastery)} · ${pct(x.mastery)}</div></div></div>${meter(x.mastery, x.s.id)}<div class="meta"><span>${x.seen}/${x.total} tried</span><span>${x.acc == null ? "no answers yet" : pct(x.acc) + " correct"}</span></div><div class="row">${PACK.learn[x.s.id] ? `<a class="btn sm ghost" href="#learn-${x.s.id}">${ic("book")}Learn</a>` : ""}<button type="button" class="btn sm" data-act="start-sec" data-sec="${x.s.id}">${ic("target")}Practice</button>${wrSec(x.s.id).length ? `<a class="btn sm ghost" href="#written-${x.s.id}">${ic("file")}Written</a>` : ""}</div></div>`).join("")}</div></section>`;
   }
   function vLearnIndex() {
     const withNotes = SECS.filter(s => PACK.learn[s.id]);
@@ -372,6 +378,7 @@ const StudyPlayer = (() => {
       ${topics.map((s, i) => { const n = count(s.tags); const body = s.html != null ? rich(s.html, "html") : rich(s.md || "", "md"); return `<section class="card lsec ${scls(sid)}" id="sec-${esc(s.id)}"><div class="stack"><h2><span class="n">${i + 1}</span>${inl_(s.title)}</h2><div class="prose">${body}</div>${n ? `<div class="row"><button type="button" class="btn sm soft" data-act="practice-tags" data-sec="${sid}" data-tags="${esc((s.tags || []).join(","))}" data-title="${esc(plain(s.title))}">${ic("target")}Practice this topic (${n} question${n === 1 ? "" : "s"})</button></div>` : ""}</div></section>`; }).join("")}
       ${patterns.length ? `<section class="card stack lsec ${scls(sid)}" id="sec-patterns"><h2>Exam patterns in the bank</h2><p class="ink2 small">Every question in the bank fits one of these patterns. Learn the recipe and the numbers won't matter.</p>
         ${patterns.map(p => { const qs = (p.qs || []).filter(id => QM[id]); return `<div class="pattern"><div class="ph"><b>${inl_(p.title)}</b>${qs.length ? `<button type="button" class="btn sm" data-act="practice-pattern" data-ids="${esc(qs.join(","))}" data-sec="${sid}" data-title="${esc(plain(p.title))}">Practice ${qs.length}</button>` : ""}</div><div>${rich_(p.recipe || "")}</div><div class="qs">Bank questions: ${qs.map(id => "Q" + esc(QM[id].n != null ? QM[id].n : id)).join(", ")}</div></div>`; }).join("")}</section>` : ""}
+      ${wrSec(sid).length ? `<section class="card stack ${scls(sid)}"><h2>Written questions</h2><p class="ink2 small">This section's discussion questions (essay style) and exercises (calculation style), with step-by-step model answers. Write your own answer first, then compare.</p><div class="row"><a class="btn sm" href="#written-${sid}">${ic("file")}Open ${wrSec(sid).length} written question${wrSec(sid).length === 1 ? "" : "s"}</a></div></section>` : ""}
       ${sheet.length ? `<section class="card stack ${scls(sid)}"><h2>Formula sheet</h2><div class="formula-sheet">${sheet.map(f => `<div class="f"><span class="muted small">${inl_(f[0])}</span><span>${inl_(f[1])}</span></div>`).join("")}</div></section>` : ""}
       <div class="row between">${prev ? `<a class="btn ghost" href="#learn-${prev.id}">${ic("back")}${esc(prev.short)} · ${esc(prev.name)}</a>` : "<span></span>"}<button type="button" class="btn lg" data-act="start-sec" data-sec="${sid}">${ic("target")}Practice all ${esc(SEC[sid].short)} questions</button>${nxt ? `<a class="btn ghost" href="#learn-${nxt.id}">${esc(nxt.short)} · ${esc(nxt.name)}${ic("arrow")}</a>` : "<span></span>"}</div>`;
   }
@@ -390,6 +397,19 @@ const StudyPlayer = (() => {
         <div class="meta"><span>${x.total} questions</span><span>${cnt(s.id, 1)} easy · ${cnt(s.id, 2)} medium · ${cnt(s.id, 3)} hard</span></div>
         <div class="row"><button type="button" class="btn sm" data-act="start-sec" data-sec="${s.id}">${ic("target")}Practice</button>${PACK.learn[s.id] ? `<a class="btn sm ghost" href="#learn-${s.id}">Learn first</a>` : ""}</div></div>`; }).join("")}
         <div class="card semcard" style="--t:var(--sun-soft)"><div class="top"><span class="semnum" style="background:var(--sun);color:#3b2a00">${ic("dice", "", "width:24px;height:24px")}</span><div><h3>All sections, mixed</h3><div class="lvl">${QS.length} questions</div></div></div><p class="small ink2">Interleaving topics is harder, and it's exactly what the exam does.</p><div class="row"><button type="button" class="btn sm" data-act="start-all">${ic("target")}Practice mixed</button></div></div></div>`;
+  }
+  function vWritten(sid) {
+    const secs = SECS.filter(s => wrSec(s.id).length), cur = sid || secs[0].id, list = wrSec(cur);
+    const mark = id => (P.w[id] && P.w[id].m) || 0;
+    const card = w => { const m = mark(w.id); return `<article class="card stack wcard ${scls(cur)}" id="w-${esc(w.id)}"><div class="badges"><span class="badge plain">${w.kind === "disc" ? "Discussion · essay style" : "Exercise · calculation style"}</span>${w.n != null ? `<span class="badge plain">Seminar Q${esc(w.n)}</span>` : ""}${m === 2 ? '<span class="badge wok">Got it</span>' : m === 1 ? '<span class="badge wno">Practise again</span>' : ""}</div>
+      <div class="qstem">${rich_(w.q)}</div>
+      <details class="wans"${m ? " open" : ""}><summary>${ic("bulb", "", "width:18px;height:18px")}Show the model answer</summary><div class="prose">${rich_(w.a)}</div>
+      <div class="row"><span class="small muted">How did your answer compare?</span><button type="button" class="chip${m === 2 ? " on" : ""}" data-act="wmark" data-id="${esc(w.id)}" data-v="2">I got it</button><button type="button" class="chip${m === 1 ? " on" : ""}" data-act="wmark" data-id="${esc(w.id)}" data-v="1">Practise again</button></div></details></article>`; };
+    const group = (kind, title, sub) => { const g = list.filter(w => w.kind === kind); return g.length ? `<section class="stack"><div class="row between"><h3>${title}</h3><span class="small muted">${sub}</span></div>${g.map(card).join("")}</section>` : ""; };
+    return `<header class="pagehead"><span class="eyebrow">Written practice</span><h1>Discussion questions and exercises</h1><p>Like the real paper: <b>exercises</b> are the calculation questions (show every step), and <b>discussion</b> questions are essays (use terms, a graph and an example). Answer on paper first, then open the model answer and mark yourself.</p></header>
+      <div class="chips">${secs.map(s => { const n = wrSec(s.id).length, d = wrSec(s.id).filter(w => mark(w.id) === 2).length; return `<a class="chip ${scls(s.id)}${s.id === cur ? " on" : ""}" href="#written-${s.id}"><span class="dot"></span>${esc(s.short)} · ${esc(s.name)} <span class="muted">${d}/${n}</span></a>`; }).join("")}</div>
+      ${PACK.learn[cur] ? `<div class="row"><a class="btn sm ghost" href="#learn-${cur}">${ic("book")}Learn ${esc(SEC[cur].short)} first</a><button type="button" class="btn sm ghost" data-act="start-sec" data-sec="${cur}">${ic("target")}Multiple choice for ${esc(SEC[cur].short)}</button></div>` : ""}
+      ${group("ex", "Exercises", "Section A style · show every formula and step")}${group("disc", "Discussion", "Section C style · essay with terms, a graph and an example")}`;
   }
   function dsems() { const ids = SECS.map(s => s.id); const cur = (ST.dsems || ids).filter(id => ids.includes(id)); return cur.length || ST.dsems ? cur : ids; }
   function vDiff() {
@@ -518,6 +538,7 @@ const StudyPlayer = (() => {
     "toggle-mockfresh": () => { ST.mockFresh = !ST.mockFresh; saveST(); render(); },
     "go-packs": () => { location.hash = "#packs"; },
     "open-pack": async el => { const e = (OPTS.packs || []).find(x => x.id === el.dataset.id); if (!e) return; if (PACK && e.id === PACK.id) { location.hash = "#home"; return; } try { const p = e._pack || normalizePack(await OPTS.loadPack(e.id)); switchPack(p); } catch (err) { toast("Couldn't open that subject. Check your connection and try again."); } },
+    wmark: el => { const id = el.dataset.id, v = +el.dataset.v, cur = P.w[id] && P.w[id].m; P.w[id] = cur === v ? { m: 0, t: Date.now() } : { m: v, t: Date.now() }; persist(); const y = window.scrollY; render(); window.scrollTo(0, y); },
     "exit-preview": () => { if (OPTS.preview && OPTS.preview.onExit) OPTS.preview.onExit(); },
   };
 

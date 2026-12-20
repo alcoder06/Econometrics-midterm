@@ -12,6 +12,7 @@ It works in any browser, on a laptop or a phone. There's nothing to install and 
 
 - **Learn**: one page per section, with a simple picture to remember the idea by, worked examples using the bank's own numbers, the traps the wrong options are built from, and a formula sheet.
 - **Exercises**: every question, grouped by section, with a seminar badge, a difficulty level and an explanation of *why*.
+- **Written**: discussion and calculation questions with model answers to reveal after you've written your own, and a self-mark (only in packs that include them).
 - **By difficulty**: practise Easy, Medium or Hard questions across the sections you choose.
 - **Fresh numbers**: calculation questions come back with new values, like the real exam. The method stays the same.
 - **Fix-it deck**: every question you miss is saved, and leaves once you answer it correctly twice in a row.
@@ -26,7 +27,7 @@ Your progress is saved in your own browser, separately for each subject, and nev
 | Subject | Questions | Notes |
 |---|---|---|
 | Econometrics Midterm (WIUT 5ECON012C) | 211 | Stata output reproduced from the real datasets. The FoS answer keys (Stata Q28, Q29, Q30, Q32) are inferred and marked **Key unverified**. |
-| Intermediate Microeconomics (WIUT 5ECON010C) | 50 | The five seminar quizzes, each its own seminar, with interactive diagrams (price controls, tax incidence, price discrimination, Cournot/Stackelberg/Bertrand, cartels). The mock exam uses all 50. Four quiz figures weren't available and are redrawn to match the answer keys. |
+| Intermediate Microeconomics (WIUT 5ECON010C) | 90 + 46 written | All seminar MCQs from TW2–TW11 (TW9 had no sheet), each seminar its own section, with interactive diagrams (price controls, tax incidence, price discrimination, the four market structures, Cournot/Stackelberg/Bertrand, cartels). A **Written** page holds every discussion question and exercise from TW3–TW11 with step-by-step model answers, plus oligopoly drills. The mock exam draws 20 MCQs across all nine seminars. Four quiz figures weren't available and are redrawn to match the answer keys. |
 
 Direct links open a subject straight away, e.g. [`#pack-microeconomics`](https://alcoder06.github.io/Econometrics-midterm/#pack-microeconomics) or [`#pack-econometrics`](https://alcoder06.github.io/Econometrics-midterm/#pack-econometrics).
 

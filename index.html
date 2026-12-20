@@ -171,7 +171,7 @@ button { font: inherit; color: inherit; }
   .view { padding-bottom: 36px; }
   .credit { padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
   .tabbar {
-    display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
     padding: 6px max(8px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
     background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(10px); border-top: 1px solid var(--line);
   }
@@ -476,6 +476,20 @@ input[type="number"] { width: 110px; }
 .packcard:hover { border-color: var(--accent); box-shadow: var(--shadow-lg); }
 .packcard .pmeta { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.82rem; color: var(--muted); }
 .banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 16px; border-radius: 14px; background: var(--sun-soft); font-size: 0.9rem; }
+
+/* written practice (discussion + exercises) */
+.wcard .qstem { font-size: 1rem; }
+details.wans { border-radius: var(--r-md); background: var(--surface-2); border: 1px solid var(--line); }
+details.wans > summary { cursor: pointer; list-style: none; padding: 12px 16px; font-weight: 600; color: var(--accent-strong); display: flex; gap: 8px; align-items: center; min-height: 44px; }
+details.wans > summary::-webkit-details-marker { display: none; }
+details.wans[open] > summary { border-bottom: 1px solid var(--line); }
+details.wans > .prose, details.wans > .row { padding: 12px 16px; }
+details.wans > .row { padding-top: 0; }
+.badge.wok { background: var(--good-soft); color: var(--good); }
+.badge.wno { background: var(--bad-soft); color: var(--bad); }
+.nav-i[hidden] { display: none !important; }
+
+a.chip { text-decoration: none; }
 </style>
 <div class="player-root">
 <div class="app">
@@ -1272,6 +1286,54 @@ WIDGETS.pdgame = (b) => {
   draw();
 };
 
+/* ---- the four market structures on one switchable graph ---- */
+WIDGETS.markets = (b) => {
+  let m = "pc";
+  const OPTS = [["pc", "Perfect competition"], ["mc", "Monopolistic competition"], ["ol", "Oligopoly"], ["mo", "Monopoly"]];
+  const dot = (x, y, X, Y, col = "var(--ink)") => `<circle cx="${X(x).toFixed(1)}" cy="${Y(y).toFixed(1)}" r="5" style="fill:${col};stroke:var(--surface);stroke-width:2"/>`;
+  const dash = "stroke:var(--muted);stroke-dasharray:3 3";
+  const path = (f, a, z, X, Y, style) => { let d = ""; for (let q = a; q <= z + 1e-9; q += (z - a) / 80) d += `${d ? "L" : "M"}${X(q).toFixed(1)},${Y(f(q)).toFixed(1)} `; return `<path d="${d}" style="fill:none;${style}"/>`; };
+  const draw = () => {
+    const W = 500, H = 320; let s = "", steps = "", note = "";
+    if (m === "pc") {
+      const X = sc(0, 10, 44, W - 16), Y = sc(0, 20, H - 36, 24), ATC = q => q + 16 / q;
+      s = axes(0, 10, 0, 20, X, Y, [0, 2, 4, 6, 8, 10], [0, 5, 10, 15, 20], "Output of ONE firm (q)", "$");
+      s += mpoly([[0, 10], [5, 10], [5, ATC(5)], [0, ATC(5)]], X, Y, MF.profit);
+      s += path(ATC, 1, 10, X, Y, "stroke:var(--c-s3);stroke-width:2.5") + mline(0, 0, 10, 20, X, Y, "stroke:var(--c-s4);stroke-width:2.5") + mline(0, 10, 10, 10, X, Y, "stroke:var(--c-s1);stroke-width:2.5");
+      s += mline(5, 0, 5, 10, X, Y, dash) + dot(5, 10, X, Y) + mtext(8.2, 18, "MC = 2q", X, Y) + mtext(8.6, 11.6, "ATC", X, Y) + mtext(0.3, 10.6, "P = MR = D = 10", X, Y) + mtext(1.1, 9.1, "profit", X, Y);
+      steps = `<li>The firm is tiny, so it <b>takes</b> the market price: P = 10. Its demand is a flat line, and every extra unit brings in 10, so <b>MR = P</b>.</li><li>Rule: produce where <b>P = MC</b>: 10 = 2q, so <b>q = 5</b>.</li><li>ATC at q = 5 is 5 + 16/5 = 8.2. Profit = (10 − 8.2) × 5 = <b>9</b> (green box).</li><li>Long run: profit attracts entry, and the price falls to the bottom of ATC (q = 4, P = 8). Profit becomes zero, and P = MC = min ATC, which is fully efficient.</li>`;
+      note = "Many firms, identical product, free entry. Example: wheat, currency trading.";
+    } else if (m === "mo") {
+      const X = sc(0, 20, 44, W - 16), Y = sc(0, 20, H - 36, 24);
+      s = axes(0, 20, 0, 20, X, Y, [0, 4, 8, 12, 16, 20], [0, 4, 8, 12, 16, 20], "Market output (Q)", "Price");
+      s += mpoly([[0, 20], [8, 12], [0, 12]], X, Y, MF.cs) + mpoly([[0, 12], [8, 12], [8, 4], [0, 4]], X, Y, MF.profit) + mpoly([[8, 12], [16, 4], [8, 4]], X, Y, MF.dwl);
+      s += mline(0, 20, 20, 0, X, Y, "stroke:var(--c-s1);stroke-width:2.5") + mline(0, 20, 10, 0, X, Y, "stroke:var(--c-s2);stroke-width:2;stroke-dasharray:6 4") + mline(0, 4, 20, 4, X, Y, "stroke:var(--c-s4);stroke-width:2.5");
+      s += mline(8, 0, 8, 12, X, Y, dash) + dot(8, 12, X, Y) + dot(8, 4, X, Y, "var(--c-s4)") + mtext(17.3, 4.8, "MC = 4", X, Y) + mtext(17.5, 1.8, "D", X, Y) + mtext(9.4, 1.3, "MR", X, Y) + mtext(2.3, 7.6, "profit 64", X, Y) + mtext(9.2, 6.2, "DWL 32", X, Y) + mtext(1, 14, "CS", X, Y);
+      steps = `<li>One firm faces the whole demand curve P = 20 − Q. To sell one more unit it must cut the price on <b>all</b> units, so MR is twice as steep: <b>MR = 20 − 2Q</b>.</li><li>Rule: <b>MR = MC</b>: 20 − 2Q = 4, so <b>Q = 8</b>.</li><li>Price comes from the <b>demand</b> curve, not MC: P = 20 − 8 = <b>12</b>.</li><li>Profit = (12 − 4) × 8 = <b>64</b>. Competition would give P = MC = 4 and Q = 16, so the deadweight loss is ½ × 8 × 8 = <b>32</b> (red).</li>`;
+      note = "One seller, no close substitutes, entry blocked. Example: local water supply, a patented drug.";
+    } else if (m === "mc") {
+      const a = Math.sqrt(15), Q = a / 2.5, P = a - Q, X = sc(0, 5, 44, W - 16), Y = sc(0, 5, H - 36, 24), ATC = q => 3 / q + 0.25 * q;
+      s = axes(0, 5, 0, 5, X, Y, [0, 1, 2, 3, 4, 5], [0, 1, 2, 3, 4, 5], "Output of one firm", "Price");
+      s += path(ATC, 0.65, 5, X, Y, "stroke:var(--c-s3);stroke-width:2.5") + mline(0, 0, 5, 2.5, X, Y, "stroke:var(--c-s4);stroke-width:2.5");
+      s += mline(0, a, a, 0, X, Y, "stroke:var(--c-s1);stroke-width:2.5") + mline(0, a, a / 2, 0, X, Y, "stroke:var(--c-s2);stroke-width:2;stroke-dasharray:6 4");
+      s += mline(Q, 0, Q, P, X, Y, dash) + mline(Math.sqrt(12), 0, Math.sqrt(12), ATC(Math.sqrt(12)), X, Y, dash) + dot(Q, P, X, Y);
+      s += mtext(4.55, 1.45, "ATC", X, Y) + mtext(4.55, 2.6, "MC", X, Y) + mtext(3.3, 0.85, "D", X, Y) + mtext(1.0, 1.2, "MR", X, Y) + mtext(Q + 0.1, P + 0.3, "P = ATC", X, Y) + mtext(2.0, 0.12, "excess capacity →", X, Y, 'style="fill:var(--muted);font-size:11px"');
+      steps = `<li>Many firms, but each sells its <b>own brand</b>, so its demand slopes down (it's like a mini-monopoly).</li><li>Short run: MR = MC, price from demand. If P > ATC, the firm makes a profit.</li><li>Profit attracts <b>new brands</b>. Each firm's demand and MR shift <b>left</b> until demand just touches ATC.</li><li>Long run (this graph): <b>P = ATC</b>, so profit is zero. But P > MC, and the firm makes ${mfmt(Q)} instead of the cheapest ${mfmt(Math.sqrt(12))}. That gap is <b>excess capacity</b>.</li>`;
+      note = "Many firms, differentiated products, free entry. Example: cafés, restaurants, clothing brands.";
+    } else {
+      const X = sc(0, 12, 44, W - 16), Y = sc(0, 12, H - 36, 24), pts = [["Cartel", 6, 6, "var(--c-s5)"], ["Cournot", 8, 4, "var(--ink)"], ["Stackelberg", 9, 3, "var(--sun)"], ["Bertrand", 12, 0, "var(--c-s4)"]];
+      s = axes(0, 12, 0, 12, X, Y, [0, 3, 6, 9, 12], [0, 3, 6, 9, 12], "Total market output (Q)", "Price");
+      s += mline(0, 12, 12, 0, X, Y, "stroke:var(--c-s1);stroke-width:2.5") + mtext(1.6, 11.2, "D: P = 12 − Q", X, Y);
+      pts.forEach(([n, q, p, c]) => { s += mline(q, 0, q, p, X, Y, dash) + dot(q, p, X, Y, c) + (q < 12 ? mtext(q + 0.3, p + 0.4, n, X, Y) : mtext(q - 0.3, p + 0.6, n, X, Y, 'text-anchor="end"')); });
+      steps = `<li>Only a few firms, so each firm's best move <b>depends on its rivals</b>. There's no single rule: you need a model.</li><li>Same market (P = 12 − Q, MC = 0), four models, four outcomes: <b>Cartel</b> acts like a monopoly (Q 6, P 6). <b>Cournot</b> firms pick quantities at the same time (Q 8, P 4). <b>Stackelberg</b> has a leader that picks first (Q 9, P 3). <b>Bertrand</b> firms undercut on price down to MC (Q 12, P 0).</li><li>More rivalry means more output and a lower price. The next topic shows how to choose the model and solve each one.</li>`;
+      note = "A few firms, identical or differentiated products, high entry barriers. Example: airlines, mobile networks, car makers.";
+    }
+    b.innerHTML = `${chipsHTML("mk", OPTS, m)}<p class="small"><b>${OPTS.find(o => o[0] === m)[1]}:</b> ${note}</p>${svg(W, H, s, OPTS.find(o => o[0] === m)[1])}<ol class="small">${steps}</ol>`;
+    b.querySelectorAll("[data-mk]").forEach(el => el.onclick = () => { m = el.dataset.mk; draw(); });
+  };
+  draw();
+};
+
 </script>
 <script>
 /* Sound: synthesized feedback effects + procedural ambient stations (Web Audio, no files). */
@@ -1421,10 +1483,11 @@ const StudyPlayer = (() => {
 
   /* ---------- pack state ---------- */
   let PACK = null, OPTS = {}, active = false, booted = false;
-  let SECS = [], SEC = {}, QS = [], QM = {}, TAG2SEC = {}, EXAM = {}, MARKUP = "md";
+  let SECS = [], SEC = {}, QS = [], QM = {}, TAG2SEC = {}, EXAM = {}, MARKUP = "md", WR = [];
   const rich_ = s => rich(s, MARKUP);
   const inl_ = s => richInline(s, MARKUP);
   const bySec = id => QS.filter(q => q.sec === id);
+  const wrSec = id => WR.filter(w => w.sec === id);
   const secName = id => (SEC[id] ? SEC[id].name : id);
   const secShort = id => (SEC[id] ? SEC[id].short : id);
   const scls = id => "sc-" + (SEC[id] ? SEC[id].ci : 0);
@@ -1437,6 +1500,7 @@ const StudyPlayer = (() => {
     const ids = new Set(pack.sections.map(s => s.id));
     pack.questions = pack.questions.filter(q => q && ids.has(String(q.sec)) && Array.isArray(q.o) && q.o.length >= 2 && Number.isInteger(q.a) && q.a >= 0 && q.a < q.o.length)
       .map((q, i) => Object.assign({}, q, { id: String(q.id || "q" + i), d: [1, 2, 3].includes(q.d) ? q.d : 2, t: q.t || "general", v: Array.isArray(q.v) ? q.v.filter(v => v && Array.isArray(v.o) && Number.isInteger(v.a) && v.a < v.o.length) : [] }));
+    pack.written = (Array.isArray(p.written) ? p.written : []).filter(w => w && ids.has(String(w.sec)) && w.q && w.a).map((w, i) => Object.assign({}, w, { id: String(w.id || "w" + i), kind: w.kind === "disc" ? "disc" : "ex" }));
     if (!pack.exam || !pack.exam.perSection) {
       const total = (pack.exam && pack.exam.total) || 20, n = pack.sections.length, per = {};
       pack.sections.forEach((s, i) => { per[s.id] = Math.floor(total / n) + (i < total % n ? 1 : 0); });
@@ -1447,7 +1511,7 @@ const StudyPlayer = (() => {
   function loadPackState(p) {
     PACK = p; MARKUP = p.markup === "html" ? "html" : "md";
     SECS = p.sections; SEC = Object.fromEntries(SECS.map(s => [s.id, s]));
-    QS = p.questions; QM = Object.fromEntries(QS.map(q => [q.id, q]));
+    QS = p.questions; QM = Object.fromEntries(QS.map(q => [q.id, q])); WR = p.written || [];
     EXAM = p.exam.perSection;
     TAG2SEC = {};
     Object.entries(p.learn || {}).forEach(([sid, L]) => (L.topics || []).forEach(tp => (tp.tags || []).forEach(t => { const k = sid + ":" + t; if (!TAG2SEC[k]) TAG2SEC[k] = { sec: sid, topic: tp.id, title: tp.title }; })));
@@ -1459,7 +1523,7 @@ const StudyPlayer = (() => {
   /* ---------- storage ---------- */
   const lsGet = k => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
-  const freshP = () => ({ v: 1, q: {}, sessions: [], mocks: [], days: {}, updatedAt: 0 });
+  const freshP = () => ({ v: 1, q: {}, w: {}, sessions: [], mocks: [], days: {}, updatedAt: 0 });
   const LS_S = "econprep.settings.v1";
   const DEF = { sfx: true, sfxVol: 0.6, musicVol: 0.35, station: "pads", shuffle: true, fresh: false, size: "10", order: "smart", theme: "", dsems: null, mockTimer: 0, mockFresh: true, lastPack: "" };
   let ST = Object.assign({}, DEF, lsGet(LS_S) || {});
@@ -1474,12 +1538,14 @@ const StudyPlayer = (() => {
     const ss = new Map(); [...(a.sessions || []), ...(b.sessions || [])].forEach(s => ss.set(s.id, s)); out.sessions = [...ss.values()].sort((m, n) => m.t - n.t).slice(-150);
     const mk = new Map(); [...(a.mocks || []), ...(b.mocks || [])].forEach(s => mk.set(s.id, s)); out.mocks = [...mk.values()].sort((m, n) => m.t - n.t).slice(-40);
     const days = Object.assign({}, a.days || {}); Object.entries(b.days || {}).forEach(([d, v]) => { if (!days[d] || (v.n || 0) > (days[d].n || 0)) days[d] = v; }); out.days = days;
+    const wids = new Set([...Object.keys(a.w || {}), ...Object.keys(b.w || {})]);
+    wids.forEach(id => { const x = (a.w || {})[id], y = (b.w || {})[id]; out.w[id] = !x ? y : !y ? x : ((y.t || 0) > (x.t || 0) ? y : x); });
     out.updatedAt = Math.max(a.updatedAt || 0, b.updatedAt || 0);
     return out;
   }
   function openProgress() {
     LS_P = OPTS.preview ? `studypack.preview.${PACK.id}` : (PACK.storage && PACK.storage.local) || `studypack.progress.${PACK.id}`;
-    P = Object.assign(freshP(), lsGet(LS_P) || {});
+    P = Object.assign(freshP(), lsGet(LS_P) || {}); if (!P.w) P.w = {};
     remote.ref = null; remote.on = false;
     if (OPTS.remote && !OPTS.preview) connectRemote();
   }
@@ -1555,7 +1621,7 @@ const StudyPlayer = (() => {
     };
     send();
   }
-  const VIEW_PATH = { home: "home", learn: "learn", ex: "exercises", diff: "difficulty", mock: "mock-exam", fix: "fix-it", progress: "progress", packs: "subjects" };
+  const VIEW_PATH = { home: "home", learn: "learn", ex: "exercises", written: "written", diff: "difficulty", mock: "mock-exam", fix: "fix-it", progress: "progress", packs: "subjects" };
   function trackView() {
     const { r, a } = route(); if (!VIEW_PATH[r] || !PACK) return;
     const path = r === "packs" ? "/subjects" : `/${PACK.id}/${VIEW_PATH[r]}${r === "learn" && a ? "/" + a : ""}`;
@@ -1698,8 +1764,8 @@ const StudyPlayer = (() => {
 
   /* ---------- routing ---------- */
   function route() { const h = (location.hash || "#home").slice(1); const parts = h.split("-"); return { r: parts[0] || "home", a: parts[1] || "", s: parts.slice(2).join("-") }; }
-  const NAV = [["home", "Home", "home"], ["learn", "Learn", "book"], ["ex", "Exercises", "target"], ["diff", "By difficulty", "layers"], ["mock", "Mock exam", "clip"], ["fix", "Fix-it", "fix"], ["progress", "Progress", "chart"]];
-  const MOBILE_NAV = ["home", "learn", "ex", "fix", "progress"];
+  const NAV = [["home", "Home", "home"], ["learn", "Learn", "book"], ["ex", "Exercises", "target"], ["written", "Written", "file"], ["diff", "By difficulty", "layers"], ["mock", "Mock exam", "clip"], ["fix", "Fix-it", "fix"], ["progress", "Progress", "chart"]];
+  const MOBILE_NAV = ["home", "learn", "ex", "written", "fix", "progress"];
   function buildNav() {
     const item = ([r, label, icon]) => `<a class="nav-i" href="#${r}" data-nav="${r}">${ic(icon)}<span>${label}</span>${r === "fix" ? '<span class="nav-count" hidden>0</span>' : ""}</a>`;
     $(".nav").innerHTML = NAV.map(item).join("");
@@ -1715,10 +1781,12 @@ const StudyPlayer = (() => {
     if (!active || !PACK) return;
     const { r, a, s } = route(); const v = $("#view");
     const navKey = r === "play" ? (S && S.mock ? "mock" : S && S.mode === "fix" ? "fix" : S && S.mode === "diff" ? "diff" : "ex") : r;
+    $$('[data-nav="written"]').forEach(el => { el.hidden = !WR.length; });
     $$("[data-nav]").forEach(el => el.classList.toggle("on", el.dataset.nav === navKey || ((navKey === "diff" || navKey === "mock") && el.dataset.nav === "ex" && !!el.closest(".tabbar"))));
     let html = "";
     if (r === "learn") html = a && SEC[a] ? vLearn(a) : vLearnIndex();
     else if (r === "ex") html = vEx();
+    else if (r === "written") html = WR.length ? vWritten(SEC[a] && wrSec(a).length ? a : "") : vEx();
     else if (r === "diff") html = vDiff();
     else if (r === "mock") html = vMock();
     else if (r === "fix") html = vFix();
@@ -1759,7 +1827,7 @@ const StudyPlayer = (() => {
         <div class="grid three"><div class="tile"><span class="v tabnum">${tt.seen}<span class="small muted">/${QS.length}</span></span><span class="l">questions tried</span></div><div class="tile"><span class="v">${tt.acc == null ? "—" : pct(tt.acc)}</span><span class="l">accuracy</span></div><div class="tile"><span class="v">${best ? best.c + "/" + best.n : "—"}</span><span class="l">best mock exam</span></div></div></div></section>
       <section class="card stack"><h3>Next best steps</h3><div class="next-steps">${stepHTML || '<p class="muted">You\'re all caught up. Take a mock exam!</p>'}</div></section>
       <section class="stack"><div class="row between"><h3>Your sections</h3><a class="btn sm ghost" href="#progress">Full progress</a></div>
-      <div class="grid">${st.map(x => `<div class="card semcard ${scls(x.s.id)}"><div class="top">${secNum(x.s.id)}<div><h3>${esc(x.s.name)}</h3><div class="lvl">${level(x.mastery)} · ${pct(x.mastery)}</div></div></div>${meter(x.mastery, x.s.id)}<div class="meta"><span>${x.seen}/${x.total} tried</span><span>${x.acc == null ? "no answers yet" : pct(x.acc) + " correct"}</span></div><div class="row">${PACK.learn[x.s.id] ? `<a class="btn sm ghost" href="#learn-${x.s.id}">${ic("book")}Learn</a>` : ""}<button type="button" class="btn sm" data-act="start-sec" data-sec="${x.s.id}">${ic("target")}Practice</button></div></div>`).join("")}</div></section>`;
+      <div class="grid">${st.map(x => `<div class="card semcard ${scls(x.s.id)}"><div class="top">${secNum(x.s.id)}<div><h3>${esc(x.s.name)}</h3><div class="lvl">${level(x.mastery)} · ${pct(x.mastery)}</div></div></div>${meter(x.mastery, x.s.id)}<div class="meta"><span>${x.seen}/${x.total} tried</span><span>${x.acc == null ? "no answers yet" : pct(x.acc) + " correct"}</span></div><div class="row">${PACK.learn[x.s.id] ? `<a class="btn sm ghost" href="#learn-${x.s.id}">${ic("book")}Learn</a>` : ""}<button type="button" class="btn sm" data-act="start-sec" data-sec="${x.s.id}">${ic("target")}Practice</button>${wrSec(x.s.id).length ? `<a class="btn sm ghost" href="#written-${x.s.id}">${ic("file")}Written</a>` : ""}</div></div>`).join("")}</div></section>`;
   }
   function vLearnIndex() {
     const withNotes = SECS.filter(s => PACK.learn[s.id]);
@@ -1779,6 +1847,7 @@ const StudyPlayer = (() => {
       ${topics.map((s, i) => { const n = count(s.tags); const body = s.html != null ? rich(s.html, "html") : rich(s.md || "", "md"); return `<section class="card lsec ${scls(sid)}" id="sec-${esc(s.id)}"><div class="stack"><h2><span class="n">${i + 1}</span>${inl_(s.title)}</h2><div class="prose">${body}</div>${n ? `<div class="row"><button type="button" class="btn sm soft" data-act="practice-tags" data-sec="${sid}" data-tags="${esc((s.tags || []).join(","))}" data-title="${esc(plain(s.title))}">${ic("target")}Practice this topic (${n} question${n === 1 ? "" : "s"})</button></div>` : ""}</div></section>`; }).join("")}
       ${patterns.length ? `<section class="card stack lsec ${scls(sid)}" id="sec-patterns"><h2>Exam patterns in the bank</h2><p class="ink2 small">Every question in the bank fits one of these patterns. Learn the recipe and the numbers won't matter.</p>
         ${patterns.map(p => { const qs = (p.qs || []).filter(id => QM[id]); return `<div class="pattern"><div class="ph"><b>${inl_(p.title)}</b>${qs.length ? `<button type="button" class="btn sm" data-act="practice-pattern" data-ids="${esc(qs.join(","))}" data-sec="${sid}" data-title="${esc(plain(p.title))}">Practice ${qs.length}</button>` : ""}</div><div>${rich_(p.recipe || "")}</div><div class="qs">Bank questions: ${qs.map(id => "Q" + esc(QM[id].n != null ? QM[id].n : id)).join(", ")}</div></div>`; }).join("")}</section>` : ""}
+      ${wrSec(sid).length ? `<section class="card stack ${scls(sid)}"><h2>Written questions</h2><p class="ink2 small">This section's discussion questions (essay style) and exercises (calculation style), with step-by-step model answers. Write your own answer first, then compare.</p><div class="row"><a class="btn sm" href="#written-${sid}">${ic("file")}Open ${wrSec(sid).length} written question${wrSec(sid).length === 1 ? "" : "s"}</a></div></section>` : ""}
       ${sheet.length ? `<section class="card stack ${scls(sid)}"><h2>Formula sheet</h2><div class="formula-sheet">${sheet.map(f => `<div class="f"><span class="muted small">${inl_(f[0])}</span><span>${inl_(f[1])}</span></div>`).join("")}</div></section>` : ""}
       <div class="row between">${prev ? `<a class="btn ghost" href="#learn-${prev.id}">${ic("back")}${esc(prev.short)} · ${esc(prev.name)}</a>` : "<span></span>"}<button type="button" class="btn lg" data-act="start-sec" data-sec="${sid}">${ic("target")}Practice all ${esc(SEC[sid].short)} questions</button>${nxt ? `<a class="btn ghost" href="#learn-${nxt.id}">${esc(nxt.short)} · ${esc(nxt.name)}${ic("arrow")}</a>` : "<span></span>"}</div>`;
   }
@@ -1797,6 +1866,19 @@ const StudyPlayer = (() => {
         <div class="meta"><span>${x.total} questions</span><span>${cnt(s.id, 1)} easy · ${cnt(s.id, 2)} medium · ${cnt(s.id, 3)} hard</span></div>
         <div class="row"><button type="button" class="btn sm" data-act="start-sec" data-sec="${s.id}">${ic("target")}Practice</button>${PACK.learn[s.id] ? `<a class="btn sm ghost" href="#learn-${s.id}">Learn first</a>` : ""}</div></div>`; }).join("")}
         <div class="card semcard" style="--t:var(--sun-soft)"><div class="top"><span class="semnum" style="background:var(--sun);color:#3b2a00">${ic("dice", "", "width:24px;height:24px")}</span><div><h3>All sections, mixed</h3><div class="lvl">${QS.length} questions</div></div></div><p class="small ink2">Interleaving topics is harder, and it's exactly what the exam does.</p><div class="row"><button type="button" class="btn sm" data-act="start-all">${ic("target")}Practice mixed</button></div></div></div>`;
+  }
+  function vWritten(sid) {
+    const secs = SECS.filter(s => wrSec(s.id).length), cur = sid || secs[0].id, list = wrSec(cur);
+    const mark = id => (P.w[id] && P.w[id].m) || 0;
+    const card = w => { const m = mark(w.id); return `<article class="card stack wcard ${scls(cur)}" id="w-${esc(w.id)}"><div class="badges"><span class="badge plain">${w.kind === "disc" ? "Discussion · essay style" : "Exercise · calculation style"}</span>${w.n != null ? `<span class="badge plain">Seminar Q${esc(w.n)}</span>` : ""}${m === 2 ? '<span class="badge wok">Got it</span>' : m === 1 ? '<span class="badge wno">Practise again</span>' : ""}</div>
+      <div class="qstem">${rich_(w.q)}</div>
+      <details class="wans"${m ? " open" : ""}><summary>${ic("bulb", "", "width:18px;height:18px")}Show the model answer</summary><div class="prose">${rich_(w.a)}</div>
+      <div class="row"><span class="small muted">How did your answer compare?</span><button type="button" class="chip${m === 2 ? " on" : ""}" data-act="wmark" data-id="${esc(w.id)}" data-v="2">I got it</button><button type="button" class="chip${m === 1 ? " on" : ""}" data-act="wmark" data-id="${esc(w.id)}" data-v="1">Practise again</button></div></details></article>`; };
+    const group = (kind, title, sub) => { const g = list.filter(w => w.kind === kind); return g.length ? `<section class="stack"><div class="row between"><h3>${title}</h3><span class="small muted">${sub}</span></div>${g.map(card).join("")}</section>` : ""; };
+    return `<header class="pagehead"><span class="eyebrow">Written practice</span><h1>Discussion questions and exercises</h1><p>Like the real paper: <b>exercises</b> are the calculation questions (show every step), and <b>discussion</b> questions are essays (use terms, a graph and an example). Answer on paper first, then open the model answer and mark yourself.</p></header>
+      <div class="chips">${secs.map(s => { const n = wrSec(s.id).length, d = wrSec(s.id).filter(w => mark(w.id) === 2).length; return `<a class="chip ${scls(s.id)}${s.id === cur ? " on" : ""}" href="#written-${s.id}"><span class="dot"></span>${esc(s.short)} · ${esc(s.name)} <span class="muted">${d}/${n}</span></a>`; }).join("")}</div>
+      ${PACK.learn[cur] ? `<div class="row"><a class="btn sm ghost" href="#learn-${cur}">${ic("book")}Learn ${esc(SEC[cur].short)} first</a><button type="button" class="btn sm ghost" data-act="start-sec" data-sec="${cur}">${ic("target")}Multiple choice for ${esc(SEC[cur].short)}</button></div>` : ""}
+      ${group("ex", "Exercises", "Section A style · show every formula and step")}${group("disc", "Discussion", "Section C style · essay with terms, a graph and an example")}`;
   }
   function dsems() { const ids = SECS.map(s => s.id); const cur = (ST.dsems || ids).filter(id => ids.includes(id)); return cur.length || ST.dsems ? cur : ids; }
   function vDiff() {
@@ -1925,6 +2007,7 @@ const StudyPlayer = (() => {
     "toggle-mockfresh": () => { ST.mockFresh = !ST.mockFresh; saveST(); render(); },
     "go-packs": () => { location.hash = "#packs"; },
     "open-pack": async el => { const e = (OPTS.packs || []).find(x => x.id === el.dataset.id); if (!e) return; if (PACK && e.id === PACK.id) { location.hash = "#home"; return; } try { const p = e._pack || normalizePack(await OPTS.loadPack(e.id)); switchPack(p); } catch (err) { toast("Couldn't open that subject. Check your connection and try again."); } },
+    wmark: el => { const id = el.dataset.id, v = +el.dataset.v, cur = P.w[id] && P.w[id].m; P.w[id] = cur === v ? { m: 0, t: Date.now() } : { m: v, t: Date.now() }; persist(); const y = window.scrollY; render(); window.scrollTo(0, y); },
     "exit-preview": () => { if (OPTS.preview && OPTS.preview.onExit) OPTS.preview.onExit(); },
   };
 

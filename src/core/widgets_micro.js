@@ -212,3 +212,51 @@ WIDGETS.pdgame = (b) => {
   };
   draw();
 };
+
+/* ---- the four market structures on one switchable graph ---- */
+WIDGETS.markets = (b) => {
+  let m = "pc";
+  const OPTS = [["pc", "Perfect competition"], ["mc", "Monopolistic competition"], ["ol", "Oligopoly"], ["mo", "Monopoly"]];
+  const dot = (x, y, X, Y, col = "var(--ink)") => `<circle cx="${X(x).toFixed(1)}" cy="${Y(y).toFixed(1)}" r="5" style="fill:${col};stroke:var(--surface);stroke-width:2"/>`;
+  const dash = "stroke:var(--muted);stroke-dasharray:3 3";
+  const path = (f, a, z, X, Y, style) => { let d = ""; for (let q = a; q <= z + 1e-9; q += (z - a) / 80) d += `${d ? "L" : "M"}${X(q).toFixed(1)},${Y(f(q)).toFixed(1)} `; return `<path d="${d}" style="fill:none;${style}"/>`; };
+  const draw = () => {
+    const W = 500, H = 320; let s = "", steps = "", note = "";
+    if (m === "pc") {
+      const X = sc(0, 10, 44, W - 16), Y = sc(0, 20, H - 36, 24), ATC = q => q + 16 / q;
+      s = axes(0, 10, 0, 20, X, Y, [0, 2, 4, 6, 8, 10], [0, 5, 10, 15, 20], "Output of ONE firm (q)", "$");
+      s += mpoly([[0, 10], [5, 10], [5, ATC(5)], [0, ATC(5)]], X, Y, MF.profit);
+      s += path(ATC, 1, 10, X, Y, "stroke:var(--c-s3);stroke-width:2.5") + mline(0, 0, 10, 20, X, Y, "stroke:var(--c-s4);stroke-width:2.5") + mline(0, 10, 10, 10, X, Y, "stroke:var(--c-s1);stroke-width:2.5");
+      s += mline(5, 0, 5, 10, X, Y, dash) + dot(5, 10, X, Y) + mtext(8.2, 18, "MC = 2q", X, Y) + mtext(8.6, 11.6, "ATC", X, Y) + mtext(0.3, 10.6, "P = MR = D = 10", X, Y) + mtext(1.1, 9.1, "profit", X, Y);
+      steps = `<li>The firm is tiny, so it <b>takes</b> the market price: P = 10. Its demand is a flat line, and every extra unit brings in 10, so <b>MR = P</b>.</li><li>Rule: produce where <b>P = MC</b>: 10 = 2q, so <b>q = 5</b>.</li><li>ATC at q = 5 is 5 + 16/5 = 8.2. Profit = (10 − 8.2) × 5 = <b>9</b> (green box).</li><li>Long run: profit attracts entry, and the price falls to the bottom of ATC (q = 4, P = 8). Profit becomes zero, and P = MC = min ATC, which is fully efficient.</li>`;
+      note = "Many firms, identical product, free entry. Example: wheat, currency trading.";
+    } else if (m === "mo") {
+      const X = sc(0, 20, 44, W - 16), Y = sc(0, 20, H - 36, 24);
+      s = axes(0, 20, 0, 20, X, Y, [0, 4, 8, 12, 16, 20], [0, 4, 8, 12, 16, 20], "Market output (Q)", "Price");
+      s += mpoly([[0, 20], [8, 12], [0, 12]], X, Y, MF.cs) + mpoly([[0, 12], [8, 12], [8, 4], [0, 4]], X, Y, MF.profit) + mpoly([[8, 12], [16, 4], [8, 4]], X, Y, MF.dwl);
+      s += mline(0, 20, 20, 0, X, Y, "stroke:var(--c-s1);stroke-width:2.5") + mline(0, 20, 10, 0, X, Y, "stroke:var(--c-s2);stroke-width:2;stroke-dasharray:6 4") + mline(0, 4, 20, 4, X, Y, "stroke:var(--c-s4);stroke-width:2.5");
+      s += mline(8, 0, 8, 12, X, Y, dash) + dot(8, 12, X, Y) + dot(8, 4, X, Y, "var(--c-s4)") + mtext(17.3, 4.8, "MC = 4", X, Y) + mtext(17.5, 1.8, "D", X, Y) + mtext(9.4, 1.3, "MR", X, Y) + mtext(2.3, 7.6, "profit 64", X, Y) + mtext(9.2, 6.2, "DWL 32", X, Y) + mtext(1, 14, "CS", X, Y);
+      steps = `<li>One firm faces the whole demand curve P = 20 − Q. To sell one more unit it must cut the price on <b>all</b> units, so MR is twice as steep: <b>MR = 20 − 2Q</b>.</li><li>Rule: <b>MR = MC</b>: 20 − 2Q = 4, so <b>Q = 8</b>.</li><li>Price comes from the <b>demand</b> curve, not MC: P = 20 − 8 = <b>12</b>.</li><li>Profit = (12 − 4) × 8 = <b>64</b>. Competition would give P = MC = 4 and Q = 16, so the deadweight loss is ½ × 8 × 8 = <b>32</b> (red).</li>`;
+      note = "One seller, no close substitutes, entry blocked. Example: local water supply, a patented drug.";
+    } else if (m === "mc") {
+      const a = Math.sqrt(15), Q = a / 2.5, P = a - Q, X = sc(0, 5, 44, W - 16), Y = sc(0, 5, H - 36, 24), ATC = q => 3 / q + 0.25 * q;
+      s = axes(0, 5, 0, 5, X, Y, [0, 1, 2, 3, 4, 5], [0, 1, 2, 3, 4, 5], "Output of one firm", "Price");
+      s += path(ATC, 0.65, 5, X, Y, "stroke:var(--c-s3);stroke-width:2.5") + mline(0, 0, 5, 2.5, X, Y, "stroke:var(--c-s4);stroke-width:2.5");
+      s += mline(0, a, a, 0, X, Y, "stroke:var(--c-s1);stroke-width:2.5") + mline(0, a, a / 2, 0, X, Y, "stroke:var(--c-s2);stroke-width:2;stroke-dasharray:6 4");
+      s += mline(Q, 0, Q, P, X, Y, dash) + mline(Math.sqrt(12), 0, Math.sqrt(12), ATC(Math.sqrt(12)), X, Y, dash) + dot(Q, P, X, Y);
+      s += mtext(4.55, 1.45, "ATC", X, Y) + mtext(4.55, 2.6, "MC", X, Y) + mtext(3.3, 0.85, "D", X, Y) + mtext(1.0, 1.2, "MR", X, Y) + mtext(Q + 0.1, P + 0.3, "P = ATC", X, Y) + mtext(2.0, 0.12, "excess capacity →", X, Y, 'style="fill:var(--muted);font-size:11px"');
+      steps = `<li>Many firms, but each sells its <b>own brand</b>, so its demand slopes down (it's like a mini-monopoly).</li><li>Short run: MR = MC, price from demand. If P > ATC, the firm makes a profit.</li><li>Profit attracts <b>new brands</b>. Each firm's demand and MR shift <b>left</b> until demand just touches ATC.</li><li>Long run (this graph): <b>P = ATC</b>, so profit is zero. But P > MC, and the firm makes ${mfmt(Q)} instead of the cheapest ${mfmt(Math.sqrt(12))}. That gap is <b>excess capacity</b>.</li>`;
+      note = "Many firms, differentiated products, free entry. Example: cafés, restaurants, clothing brands.";
+    } else {
+      const X = sc(0, 12, 44, W - 16), Y = sc(0, 12, H - 36, 24), pts = [["Cartel", 6, 6, "var(--c-s5)"], ["Cournot", 8, 4, "var(--ink)"], ["Stackelberg", 9, 3, "var(--sun)"], ["Bertrand", 12, 0, "var(--c-s4)"]];
+      s = axes(0, 12, 0, 12, X, Y, [0, 3, 6, 9, 12], [0, 3, 6, 9, 12], "Total market output (Q)", "Price");
+      s += mline(0, 12, 12, 0, X, Y, "stroke:var(--c-s1);stroke-width:2.5") + mtext(1.6, 11.2, "D: P = 12 − Q", X, Y);
+      pts.forEach(([n, q, p, c]) => { s += mline(q, 0, q, p, X, Y, dash) + dot(q, p, X, Y, c) + (q < 12 ? mtext(q + 0.3, p + 0.4, n, X, Y) : mtext(q - 0.3, p + 0.6, n, X, Y, 'text-anchor="end"')); });
+      steps = `<li>Only a few firms, so each firm's best move <b>depends on its rivals</b>. There's no single rule: you need a model.</li><li>Same market (P = 12 − Q, MC = 0), four models, four outcomes: <b>Cartel</b> acts like a monopoly (Q 6, P 6). <b>Cournot</b> firms pick quantities at the same time (Q 8, P 4). <b>Stackelberg</b> has a leader that picks first (Q 9, P 3). <b>Bertrand</b> firms undercut on price down to MC (Q 12, P 0).</li><li>More rivalry means more output and a lower price. The next topic shows how to choose the model and solve each one.</li>`;
+      note = "A few firms, identical or differentiated products, high entry barriers. Example: airlines, mobile networks, car makers.";
+    }
+    b.innerHTML = `${chipsHTML("mk", OPTS, m)}<p class="small"><b>${OPTS.find(o => o[0] === m)[1]}:</b> ${note}</p>${svg(W, H, s, OPTS.find(o => o[0] === m)[1])}<ol class="small">${steps}</ol>`;
+    b.querySelectorAll("[data-mk]").forEach(el => el.onclick = () => { m = el.dataset.mk; draw(); });
+  };
+  draw();
+};

@@ -153,7 +153,7 @@ button { font: inherit; color: inherit; }
   .view { padding-bottom: 36px; }
   .credit { padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
   .tabbar {
-    display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
     padding: 6px max(8px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
     background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(10px); border-top: 1px solid var(--line);
   }
@@ -458,3 +458,17 @@ input[type="number"] { width: 110px; }
 .packcard:hover { border-color: var(--accent); box-shadow: var(--shadow-lg); }
 .packcard .pmeta { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.82rem; color: var(--muted); }
 .banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 16px; border-radius: 14px; background: var(--sun-soft); font-size: 0.9rem; }
+
+/* written practice (discussion + exercises) */
+.wcard .qstem { font-size: 1rem; }
+details.wans { border-radius: var(--r-md); background: var(--surface-2); border: 1px solid var(--line); }
+details.wans > summary { cursor: pointer; list-style: none; padding: 12px 16px; font-weight: 600; color: var(--accent-strong); display: flex; gap: 8px; align-items: center; min-height: 44px; }
+details.wans > summary::-webkit-details-marker { display: none; }
+details.wans[open] > summary { border-bottom: 1px solid var(--line); }
+details.wans > .prose, details.wans > .row { padding: 12px 16px; }
+details.wans > .row { padding-top: 0; }
+.badge.wok { background: var(--good-soft); color: var(--good); }
+.badge.wno { background: var(--bad-soft); color: var(--bad); }
+.nav-i[hidden] { display: none !important; }
+
+a.chip { text-decoration: none; }

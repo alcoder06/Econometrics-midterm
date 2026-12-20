@@ -1,4 +1,5 @@
-// Build packs/microeconomics.json from the five seminar quizzes in "micro eco.txt" (Intermediate Microeconomics, 5ECON010C).
+// Build packs/microeconomics.json (Intermediate Microeconomics, 5ECON010C): the five seminar quizzes from "micro eco.txt"
+// (TW2–TW6, sections s1–s5) plus seminars TW7–TW11 and the written questions from more_micro.js.
 //   node content/microeconomics/build_micro.js
 // Answer keys are the ones posted with the quizzes; every one was re-derived when writing the explanations.
 // Four questions refer to figures that weren't in the source file; those figures are redrawn here with
@@ -208,6 +209,9 @@ add("s5", [
     x: R`Ignoring rivals' prices is exactly what an oligopolist **can't** do: its profit depends on what rivals charge. Technology, new markets and supplier relations are all normal parts of its strategy.` },
 ]);
 
+/* ---------- seminars TW7–TW11, extra Learn topics and written questions (content/microeconomics/more_micro.js) ---------- */
+const MORE = require("./more_micro.js")({ R, add, figure, P, L, Tx, KEY, TRAP, EX, TB, IMG, W });
+
 /* ---------- fresh-number variants (generated here, stored as plain data) ---------- */
 function variants(gen, n = 10) { const seen = new Set(), out = []; for (let k = 0; k < 200 && out.length < n; k++) { const v = gen(); if (!v) continue; const sig = v.q + v.o.join("|"); if (seen.has(sig) || new Set(v.o).size !== v.o.length) continue; seen.add(sig); out.push(v); } return out; }
 const GEN = {
@@ -239,6 +243,19 @@ const GEN = {
     return { q: `Your local grocery store offers a coupon that reduces the price of milk during the coming week. The regular retail price of milk is ${usd(pn)}.00 per gallon, and the coupon price is ${usd(pu)}.00 per gallon. If the store maximizes profits and the price elasticity of demand for milk is ${eu} for coupon users, what is the price elasticity of demand for non-users?`,
       o: [`$${f(en)}$`, `$${f(eu)}$`, `$${f(eu * pu / pn)}$`, `We do not have enough information to answer the question.`], a: 0,
       x: `Set MR equal across groups, with $MR = P(1 + 1/E)$. Coupon users: $${pu}(1 + \\tfrac{1}{${eu}}) = ${n2(mr)}$. Non-users: $${pn}(1 + 1/E) = ${n2(mr)} \\Rightarrow E = ${f(en)}$. The higher-price group is the less price-sensitive one.` };
+  },
+  "s7-5": () => {
+    const price = pick([5, 8, 10, 12, 20]), k = ri(2, 6), mps = [40, 34, 28, 22, 16, 10, 4].map(v => v + ri(-1, 1)), mrp = mps.map(v => v * price), mp = mps[k - 1];
+    const ord = ["first", "second", "third", "fourth", "fifth", "sixth"][k - 1];
+    return { q: `A firm can sell as many units as it wants for ${usd(price)}. The MRP of labour for workers 1 to 7 is ${mrp.map(usd).join(", ")}. What is the marginal product of the ${ord} worker?`,
+      o: [`${mp} units`, `${mrp[k - 1] / 10} units`, `${Math.round(mrp.slice(0, k).reduce((a, b) => a + b, 0) / price)} units`, `${mp + mps[k]} units`], a: 0,
+      x: `$MRP = P \\times MP$, so $MP = MRP / P = ${mrp[k - 1]} / ${price} =$ **${mp} units**.` };
+  },
+  "s7-10": () => {
+    const w = pick([1, 2, 4, 5]), k = pick([2, 3, 4, 5, 6]), price = w * k, L = k * k;
+    return { q: `A firm faces competitive markets for its inputs and its output. At the profit maximizing level of output, its marginal cost is \\$${price} and the wage paid is \\$${w}. If $MP_L = L^{-0.5}$, how many workers will be hired by the firm?`,
+      o: [`${L}`, `${k}`, `${2 * L}`, `${L + k}`], a: 0,
+      x: `$P = MC = ${price}$. Hire where $P \\times MP_L = w$: $${price} L^{-0.5} = ${w} \\Rightarrow \\sqrt{L} = ${k} \\Rightarrow L =$ **${L}**.` };
   },
   "s5-4": () => {
     const b = pick([1, 2, 3, 4]), c = ri(2, 20) * 2, a = c + 2 * b * ri(6, 30), q = (a - c) / (2 * b), p = (a + c) / 2;
@@ -381,14 +398,21 @@ ${KEY("Escaping the dilemma", "Firms escape by making <b>collusion</b> stick: an
     patterns: [["Monopoly pricing", [4], R`$MR = MC$ with $MR = a - 2bQ$, then price from demand.`], ["Stackelberg", [1, 2], R`Follower's output falls when the leader's rises; leader produces twice the follower.`], ["Bertrand", [6, 7], R`Undercut wins everyone, so price falls to marginal cost.`], ["Cartels and the prisoners' dilemma", [5, 8], R`Each member has an incentive to cheat; escape by sustaining collusion.`], ["Oligopoly behaviour and structure", [3, 9, 10], R`Strategic interdependence; economies of scale limit the number of firms.`]],
     sheet: [[R`Monopoly`, R`$Q = \frac{a-c}{2b}$, $P = \frac{a+c}{2}$`], [R`Cournot (each firm)`, R`$q = \frac{a-c}{3b}$`], [R`Stackelberg`, R`$q_L = \frac{a-c}{2b}$, $q_F = \frac{a-c}{4b}$`], [R`Bertrand`, R`$P = MC$`], [R`Cartel`, R`joint monopoly output, unstable because of cheating`]] },
 };
+Object.assign(learn, MORE.learn);
+["s1", "s2", "s3", "s4", "s5"].forEach((id, i) => { learn[id].sub = `Seminar TW${i + 2}`; });
+learn.s2.topics.push(...MORE.extraTopics.s2);
+learn.s3.topics.push(...MORE.extraTopics.s3);
+learn.s4.topics.unshift(...MORE.extraTopics.s4);
+learn.s5.topics.splice(1, 0, MORE.extraTopics.s5[0]);
+learn.s5.topics.push(MORE.extraTopics.s5[1]);
 Object.values(learn).forEach(L => { L.patterns = L.patterns.map(([title, ns, recipe]) => ({ title, qs: ns.map(n => `s${Object.values(learn).indexOf(L) + 1}-${n}`), recipe })); });
 
-const sections = [["s1", "S1", "Uncertainty & risk"], ["s2", "S2", "Market interventions"], ["s3", "S3", "Price discrimination"], ["s4", "S4", "Monopolistic comp. & oligopoly"], ["s5", "S5", "Oligopoly strategy"]].map(([id, short, name]) => ({ id, short, name }));
-const tags = { ev: "Expected value", "risk-attitude": "Risk attitudes", "utility-shape": "Utility shape", "risk-measure": "Measuring risk", probability: "Kinds of probability", surplus: "Consumer & producer surplus", efficiency: "Efficiency", "price-controls": "Price ceilings & floors", "price-support": "Price supports", quotas: "Quotas & production limits", "surplus-areas": "Surplus areas", "tax-incidence": "Tax incidence", externalities: "Externalities", "capture-surplus": "Capturing surplus", "first-degree": "1st-degree discrimination", "third-degree": "3rd-degree discrimination", "moncomp-features": "Monopolistic competition", "moncomp-longrun": "Short run → long run", "oligopoly-features": "What makes an oligopoly", cournot: "Cournot", stackelberg: "Stackelberg", "monopoly-pricing": "Monopoly pricing", bertrand: "Bertrand", cartels: "Cartels & prisoners' dilemma", "oligopoly-strategy": "Oligopoly strategy" };
+const sections = [["s1", "S1", "Uncertainty & risk"], ["s2", "S2", "Market interventions"], ["s3", "S3", "Price discrimination"], ["s4", "S4", "Monopolistic comp. & oligopoly"], ["s5", "S5", "Oligopoly strategy"], ...MORE.sections].map(([id, short, name]) => ({ id, short, name }));
+const tags = { ev: "Expected value", "risk-attitude": "Risk attitudes", "utility-shape": "Utility shape", "risk-measure": "Measuring risk", probability: "Kinds of probability", surplus: "Consumer & producer surplus", efficiency: "Efficiency", "price-controls": "Price ceilings & floors", "price-support": "Price supports", quotas: "Quotas & production limits", "surplus-areas": "Surplus areas", "tax-incidence": "Tax incidence", externalities: "Externalities", "capture-surplus": "Capturing surplus", "first-degree": "1st-degree discrimination", "third-degree": "3rd-degree discrimination", "moncomp-features": "Monopolistic competition", "moncomp-longrun": "Short run → long run", "oligopoly-features": "What makes an oligopoly", cournot: "Cournot", stackelberg: "Stackelberg", "monopoly-pricing": "Monopoly pricing", bertrand: "Bertrand", cartels: "Cartels & prisoners' dilemma", "oligopoly-strategy": "Oligopoly strategy", ...MORE.tags };
 
 const pack = { format: "studypack/1", id: "microeconomics", title: "Intermediate Microeconomics", subtitle: "WIUT · 5ECON010C", subject: "Microeconomics", markup: "html", updated: new Date().toISOString().slice(0, 10),
-  exam: { total: 50, perSection: { s1: 10, s2: 10, s3: 10, s4: 10, s5: 10 }, note: "The mock exam uses all 50 seminar-quiz questions, 10 from each seminar." },
-  sections, tags, learn, questions: Q.map(q => { const o = { id: q.id, sec: q.sec, n: q.n, d: q.d, t: q.t, q: q.q, o: q.o, a: q.a, x: q.x }; ["img", "imgAlt", "note", "v"].forEach(k => { if (q[k] != null) o[k] = q[k]; }); return o; }) };
+  exam: { total: 20, perSection: { s1: 1, s2: 2, s3: 2, s4: 3, s5: 3, s6: 3, s7: 2, s8: 2, s9: 2 }, note: "The mock exam draws 20 of the seminar multiple-choice questions from all nine seminars (the real paper's Section B has 10 of them). Sections A and C are written: practise them on the Written page." },
+  sections, tags, learn, written: MORE.written, questions: Q.map(q => { const o = { id: q.id, sec: q.sec, n: q.n, d: q.d, t: q.t, q: q.q, o: q.o, a: q.a, x: q.x }; ["img", "imgAlt", "note", "v"].forEach(k => { if (q[k] != null) o[k] = q[k]; }); return o; }) };
 
 /* ---------- checks ---------- */
 const problems = [];
@@ -407,7 +431,13 @@ Object.entries(learn).forEach(([sid, L]) => {
   const ttags = new Set(L.topics.flatMap(t => t.tags)); pack.questions.filter(q => q.sec === sid).forEach(q => { if (!ttags.has(q.t)) problems.push(`${q.id}: tag ${q.t} has no topic`); });
   [L.blurb, L.metaphor, ...L.topics.map(t => t.html + t.title)].forEach((s, i) => { if (dollars(s) % 2) problems.push(`${sid} learn field ${i}: odd $ count`); });
 });
+const wids = new Set();
+pack.written.forEach(w => {
+  if (wids.has(w.id)) problems.push(`written ${w.id}: duplicate id`); wids.add(w.id);
+  if (!pack.sections.some(s => s.id === w.sec)) problems.push(`written ${w.id}: unknown section`);
+  [w.q, w.a].forEach((t, i) => { if (dollars(t) % 2) problems.push(`written ${w.id}: odd $ count in field ${i}`); });
+});
 if (problems.length) { console.error(problems.join("\n")); process.exit(1); }
 const out = path.join(ROOT, "packs", "microeconomics.json");
 fs.writeFileSync(out, JSON.stringify(pack));
-console.log(`wrote packs/microeconomics.json: ${pack.questions.length} questions, ${pack.questions.reduce((s, q) => s + (q.v ? q.v.length : 0), 0)} variants, ${(fs.statSync(out).size / 1024).toFixed(0)} KB`);
+console.log(`wrote packs/microeconomics.json: ${pack.questions.length} questions, ${pack.written.length} written, ${pack.questions.reduce((s, q) => s + (q.v ? q.v.length : 0), 0)} variants, ${(fs.statSync(out).size / 1024).toFixed(0)} KB`);
