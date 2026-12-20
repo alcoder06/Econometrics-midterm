@@ -1230,9 +1230,12 @@ WIDGETS.moncomp = (b) => {
     s += mtext(4.55, ATC(4.55) + 0.25, "ATC", X, Y) + mtext(4.35, MCf(4.35) - 0.35, "MC", X, Y) + mtext(Math.min(A - 0.6, 4.4), 0.75, "D", X, Y) + mtext(A / 2 - 0.15, 0.35, "MR", X, Y);
     b.innerHTML = `${svg(W, H, s, "Monopolistically competitive firm")}
       <div class="ctrl"><label class="rng">New firms entering the market: <output>${Math.round(k * 100)}%</output><input id="w-mc-k" type="range" min="0" max="1" step="0.05" value="${k}"></label></div>
+      <div class="row"><button type="button" class="btn sm" data-a="play">▶ Play: let firms enter</button><button type="button" class="btn sm ghost" data-a="reset">Reset</button></div>
       <div class="readout"><span>Q <b>${mfmt(Q)}</b></span><span>Price <b>${mfmt(P)}</b></span><span>ATC <b>${mfmt(C)}</b></span><span>Profit <b>${mfmt(prof)}</b></span></div>
       <p class="small">${k < 0.05 ? "Short run: MR = MC gives Q = 2 and the price is read off the <b>demand</b> curve: 3. Price is above ATC (2), so the firm makes an economic profit (green). That profit attracts new firms. Slide right." : k < 0.99 ? "Entrants steal customers, so this firm's demand and MR both shift <b>left</b>. Profit shrinks." : "Long run: demand has shifted until it just touches ATC, so <b>P = ATC</b> and profit is zero. Price is still above MC, and output is below the bottom of the ATC curve (Q = 3.46): that gap is <b>excess capacity</b>."}</p>`;
-    b.querySelector("#w-mc-k").oninput = e => { k = +e.target.value; draw(); };
+    b.querySelector("#w-mc-k").oninput = e => { stopAnim(b); k = +e.target.value; draw(); };
+    b.querySelector('[data-a="play"]').onclick = () => { const from = k >= 0.99 ? 0 : k; tween(b, 3000 * (1 - from) + 200, t => { k = from + (1 - from) * t; draw(); }); };
+    b.querySelector('[data-a="reset"]').onclick = () => { stopAnim(b); k = 0; draw(); };
   };
   draw();
 };
@@ -1330,6 +1333,130 @@ WIDGETS.markets = (b) => {
     }
     b.innerHTML = `${chipsHTML("mk", OPTS, m)}<p class="small"><b>${OPTS.find(o => o[0] === m)[1]}:</b> ${note}</p>${svg(W, H, s, OPTS.find(o => o[0] === m)[1])}<ol class="small">${steps}</ol>`;
     b.querySelectorAll("[data-mk]").forEach(el => el.onclick = () => { m = el.dataset.mk; draw(); });
+  };
+  draw();
+};
+
+/* ---- animation helpers: one running animation per widget, stops when the widget leaves the page ---- */
+const REDUCED = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+function tween(b, ms, onT, done) {
+  b._anim = (b._anim || 0) + 1; const id = b._anim, t0 = performance.now();
+  if (REDUCED()) { onT(1); if (done) done(); return; }
+  const tick = now => { if (b._anim !== id || !b.isConnected) return; const t = Math.min(1, (now - t0) / ms); onT(t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2); if (t < 1) requestAnimationFrame(tick); else if (done) done(); };
+  requestAnimationFrame(tick);
+}
+function stepper(b, n, ms, onStep, done) {
+  b._anim = (b._anim || 0) + 1; const id = b._anim; let i = 0;
+  if (REDUCED()) { for (; i < n; i++) onStep(i); if (done) done(); return; }
+  const go = () => { if (b._anim !== id || !b.isConnected) return; onStep(i++); if (i < n) setTimeout(go, ms); else if (done) done(); };
+  go();
+}
+const stopAnim = b => { b._anim = (b._anim || 0) + 1; };
+const playRow = (extra = "") => `<div class="row"><button type="button" class="btn sm" data-a="play">▶ Play</button><button type="button" class="btn sm ghost" data-a="step">Step</button><button type="button" class="btn sm ghost" data-a="reset">Reset</button>${extra}</div>`;
+
+/* ---- tax: watch the wedge open ---- */
+WIDGETS.taxanim = (b) => {
+  let t = 0;
+  const draw = () => {
+    const Q = (10 - t) / 2, Pb = 10 - Q, Ps = Q, W = 500, H = 300, X = sc(0, 10, 44, W - 16), Y = sc(0, 10, H - 34, 18);
+    let s = axes(0, 10, 0, 10, X, Y, [0, 2, 4, 6, 8, 10], [0, 2, 4, 6, 8, 10], "Quantity", "Price");
+    if (t > 0.01) s += mpoly([[0, Pb], [Q, Pb], [Q, 5], [0, 5]], X, Y, MF.cs) + mpoly([[0, 5], [Q, 5], [Q, Ps], [0, Ps]], X, Y, MF.ps) + mpoly([[Q, Pb], [5, 5], [Q, Ps]], X, Y, MF.dwl);
+    s += mline(0, 10, 10, 0, X, Y, "stroke:var(--c-s1);stroke-width:2.5") + mline(0, 0, 10, 10, X, Y, "stroke:var(--c-s4);stroke-width:2.5");
+    if (t > 0.01) s += mline(0, t, 10 - t, 10, X, Y, "stroke:var(--c-s4);stroke-width:2;stroke-dasharray:6 4") + mline(Q, 0, Q, Pb, X, Y, "stroke:var(--muted);stroke-dasharray:3 3") + `<line x1="${X(Q) + 10}" x2="${X(Q) + 10}" y1="${Y(Pb)}" y2="${Y(Ps)}" style="stroke:var(--ink);stroke-width:2"/>` + mtext(Q + 0.35, (Pb + Ps) / 2 - 0.1, "tax " + mfmt(t, 1), X, Y);
+    s += mtext(9.1, 1.4, "D", X, Y) + mtext(9.1, 9.4, "S", X, Y) + `<circle cx="${X(5)}" cy="${Y(5)}" r="4" style="fill:var(--muted)"/>`;
+    b.innerHTML = `${svg(W, H, s, "A tax opening a wedge between buyer and seller prices")}
+      <div class="ctrl"><label class="rng">Tax per unit = <output>${mfmt(t, 1)}</output><input id="w-ta-t" type="range" min="0" max="4" step="0.1" value="${t}"></label></div>
+      ${playRow()}
+      <div class="readout"><span>Q <b>${mfmt(Q, 1)}</b></span><span>Buyers pay <b>${mfmt(Pb, 2)}</b></span><span>Sellers keep <b>${mfmt(Ps, 2)}</b></span><span>Revenue <b>${mfmt(t * Q, 1)}</b></span><span>DWL <b>${mfmt(t * (5 - Q) / 2, 2)}</b></span></div>
+      <p class="small">Press play and watch supply lift by the tax. The gap between what buyers pay and what sellers keep <b>is</b> the tax. The blue strip (buyers' share) plus the green strip (sellers' share) is government revenue; the red triangle is trade that no longer happens: the <b>deadweight loss</b>. It grows with the <b>square</b> of the tax.</p>`;
+    b.querySelector("#w-ta-t").oninput = e => { stopAnim(b); t = +e.target.value; draw(); };
+    b.querySelector('[data-a="play"]').onclick = () => { const from = t >= 3.9 ? 0 : t; tween(b, 2400 * (4 - from) / 4 + 300, k => { t = from + (4 - from) * k; draw(); }); };
+    b.querySelector('[data-a="step"]').onclick = () => { stopAnim(b); t = Math.min(4, Math.round((t + 1) * 10) / 10); draw(); };
+    b.querySelector('[data-a="reset"]').onclick = () => { stopAnim(b); t = 0; draw(); };
+  };
+  draw();
+};
+
+/* ---- Cournot: best responses zig-zag to the equilibrium ---- */
+WIDGETS.cournotanim = (b) => {
+  const path = [[6, 0]]; for (let i = 0; i < 9; i++) { const [q1, q2] = path[path.length - 1]; path.push(i % 2 === 0 ? [q1, 6 - q1 / 2] : [6 - q2 / 2, q2]); }
+  let n = 0;
+  const say = k => { if (k === 0) return "Start: firm 1 is alone and produces the monopoly output, 6."; const [q1, q2] = path[k], [p1, p2] = path[k - 1]; return k % 2 ? `Firm 2 sees q₁ = ${mfmt(p1, 2)} and replies on its reaction curve: q₂ = 6 − ${mfmt(p1, 2)}/2 = <b>${mfmt(q2, 2)}</b>.` : `Firm 1 sees q₂ = ${mfmt(p2, 2)} and replies: q₁ = 6 − ${mfmt(p2, 2)}/2 = <b>${mfmt(q1, 2)}</b>.`; };
+  const draw = () => {
+    const W = 440, H = 320, X = sc(0, 12, 44, W - 16), Y = sc(0, 12, H - 36, 20);
+    let s = axes(0, 12, 0, 12, X, Y, [0, 2, 4, 6, 8, 10, 12], [0, 2, 4, 6, 8, 10, 12], "Firm 1 output q₁", "q₂");
+    s += mline(6, 0, 0, 12, X, Y, "stroke:var(--c-s1);stroke-width:2.5") + mline(0, 6, 12, 0, X, Y, "stroke:var(--c-s4);stroke-width:2.5");
+    s += mtext(0.3, 11.2, "firm 1's reaction", X, Y, 'style="fill:var(--c-s1);font-size:12px;font-weight:600"') + mtext(8.4, 2.4, "firm 2's reaction", X, Y, 'style="fill:var(--c-s4);font-size:12px;font-weight:600"');
+    for (let k = 1; k <= n; k++) s += mline(path[k - 1][0], path[k - 1][1], path[k][0], path[k][1], X, Y, "stroke:var(--sun);stroke-width:3");
+    s += `<circle cx="${X(4)}" cy="${Y(4)}" r="6" style="fill:none;stroke:var(--ink);stroke-width:2;stroke-dasharray:3 2"/>` + mtext(4.6, 5.3, "Cournot (4, 4)", X, Y);
+    s += `<circle cx="${X(path[n][0])}" cy="${Y(path[n][1])}" r="6" style="fill:var(--sun);stroke:var(--surface);stroke-width:2"/>`;
+    b.innerHTML = `<p class="small">Demand P = 12 − Q, MC = 0. Each firm keeps answering the other's last output. Where does it end?</p>${svg(W, H, s, "Best-response path converging to the Cournot equilibrium")}${playRow(`<span class="small muted">step ${n} of ${path.length - 1}</span>`)}<p class="small">${say(n)}${n === path.length - 1 ? " Each reply gets closer to <b>(4, 4)</b>. There, each firm's output is already the best reply to the other's, so nobody moves again: the <b>Cournot–Nash equilibrium</b>." : ""}</p>`;
+    b.querySelector('[data-a="play"]').onclick = () => { const from = n >= path.length - 1 ? 0 : n; n = from; stepper(b, path.length - 1 - from, 900, () => { n++; draw(); }); draw(); };
+    b.querySelector('[data-a="step"]').onclick = () => { stopAnim(b); if (n < path.length - 1) n++; draw(); };
+    b.querySelector('[data-a="reset"]').onclick = () => { stopAnim(b); n = 0; draw(); };
+  };
+  draw();
+};
+
+/* ---- Bertrand: undercutting down to marginal cost ---- */
+WIDGETS.bertrandanim = (b) => {
+  const MC = 2, steps = [[10, 10]]; let who = 0;
+  while (steps[steps.length - 1][0] > MC || steps[steps.length - 1][1] > MC) { const [a, c] = steps[steps.length - 1]; steps.push(who === 0 ? [Math.max(MC, c - 1), c] : [a, Math.max(MC, a - 1)]); who = 1 - who; }
+  let n = 0;
+  const draw = () => {
+    const [p1, p2] = steps[n], Q = 12 - Math.min(p1, p2), W = 440, H = 260, Y = sc(0, 11, H - 30, 16);
+    const share = p1 < p2 ? [Q, 0] : p2 < p1 ? [0, Q] : [Q / 2, Q / 2];
+    const bar = (x, p, col, lab) => `<rect x="${x}" y="${Y(p)}" width="90" height="${Y(0) - Y(p)}" rx="6" style="fill:${col};transition:all .35s"/><text x="${x + 45}" y="${Y(p) - 8}" text-anchor="middle" style="fill:var(--ink);font-weight:600;font-size:13px">${lab}: ${p}</text>`;
+    let s = bar(90, p1, "var(--c-s1)", "Firm 1") + bar(250, p2, "var(--c-s4)", "Firm 2");
+    s += `<line x1="40" x2="${W - 16}" y1="${Y(MC)}" y2="${Y(MC)}" style="stroke:var(--bad);stroke-width:2;stroke-dasharray:6 4"/><text x="${W - 18}" y="${Y(MC) - 6}" text-anchor="end" style="fill:var(--bad);font-size:12px;font-weight:600">MC = 2</text><line x1="40" x2="${W - 16}" y1="${Y(0)}" y2="${Y(0)}" style="stroke:var(--muted)"/>`;
+    const msg = n === 0 ? "Both charge 10 and split the market." : n === steps.length - 1 ? "Both are at <b>P = MC = 2</b>. Cutting further would mean selling at a loss, and raising price loses every customer. Profit is <b>zero</b> with just two firms: the Bertrand paradox." : `Firm ${n % 2 ? 1 : 2} cuts to ${n % 2 ? p1 : p2}, one below its rival, and takes <b>every</b> customer (${mfmt(Q)} units).`;
+    b.innerHTML = `<p class="small">Identical goods, demand Q = 12 − P, both firms MC = 2. Buyers always go to the cheaper firm.</p>${svg(W, H, s, "Two firms undercutting each other's price")}${playRow(`<span class="small muted">round ${n} of ${steps.length - 1}</span>`)}<div class="readout"><span>Firm 1 sells <b>${mfmt(share[0])}</b>, profit <b>${mfmt((p1 - MC) * share[0])}</b></span><span>Firm 2 sells <b>${mfmt(share[1])}</b>, profit <b>${mfmt((p2 - MC) * share[1])}</b></span></div><p class="small">${msg}</p>`;
+    b.querySelector('[data-a="play"]').onclick = () => { const from = n >= steps.length - 1 ? 0 : n; n = from; draw(); stepper(b, steps.length - 1 - from, 800, () => { n++; draw(); }); };
+    b.querySelector('[data-a="step"]').onclick = () => { stopAnim(b); if (n < steps.length - 1) n++; draw(); };
+    b.querySelector('[data-a="reset"]').onclick = () => { stopAnim(b); n = 0; draw(); };
+  };
+  draw();
+};
+
+/* ---- lemons: the used-car market unravels ---- */
+WIDGETS.lemonsanim = (b) => {
+  const cars = Array.from({ length: 20 }, (_, i) => 2.5 + 5 * i), rounds = [];
+  let left = cars.slice();
+  for (let r = 0; r < 12; r++) { const avg = left.reduce((a, c) => a + c, 0) / left.length, price = 1.5 * avg, stay = left.filter(c => c <= price + 1e-9); rounds.push({ left, avg, price, stay }); if (stay.length === left.length) break; left = stay; }
+  let n = 0;
+  const draw = () => {
+    const R = rounds[n], W = 500, H = 270, X = i => 46 + i * 22, Y = sc(0, 100, H - 34, 18);
+    let s = `<line x1="40" x2="${W - 10}" y1="${Y(0)}" y2="${Y(0)}" style="stroke:var(--muted)"/>`;
+    cars.forEach((c, i) => { const inMkt = R.left.includes(c), leaves = inMkt && !R.stay.includes(c); s += `<rect x="${X(i)}" y="${Y(c)}" width="16" height="${Y(0) - Y(c)}" rx="3" style="fill:${!inMkt ? "var(--line)" : leaves ? "var(--bad)" : "var(--c-s5)"};opacity:${inMkt ? 1 : 0.5};transition:all .4s"/>`; });
+    s += `<line x1="40" x2="${W - 10}" y1="${Y(R.price)}" y2="${Y(R.price)}" style="stroke:var(--ink);stroke-width:2;stroke-dasharray:6 4"/><text x="${W - 12}" y="${Y(R.price) - 6}" text-anchor="end" style="fill:var(--ink);font-size:12px;font-weight:600">buyers offer ${mfmt(R.price, 1)}</text>`;
+    s += `<text x="44" y="${H - 12}" style="fill:var(--muted);font-size:11px">car quality (seller's value) →  worst … best</text>`;
+    const last = n === rounds.length - 1;
+    b.innerHTML = `<p class="small">20 used cars, quality 2.5 to 97.5 (what each is worth to its owner). Buyers value a car at 1.5 × its quality, but <b>can't see quality</b>, so they offer 1.5 × the <b>average</b> quality still on sale.</p>${svg(W, H, s, "Used cars leaving the market round by round")}${playRow(`<span class="small muted">round ${n + 1} of ${rounds.length}</span>`)}<div class="readout"><span>Cars on sale <b>${R.left.length}</b></span><span>Average quality <b>${mfmt(R.avg, 1)}</b></span><span>Buyers' offer <b>${mfmt(R.price, 1)}</b></span><span>Owners who pull out <b>${R.left.length - R.stay.length}</b></span></div><p class="small">${last ? `Only the ${R.stay.length} worst cars are left. Every good car has been driven out, although buyers would have paid more than they're worth to their owners. Hidden information destroyed the market for good cars: <b>adverse selection</b>.` : "Owners of cars worth more than the offer (red) refuse to sell. That lowers the average quality, so the next offer is lower and the next-best cars leave too."}</p>`;
+    b.querySelector('[data-a="play"]').onclick = () => { const from = last ? 0 : n; n = from; draw(); stepper(b, rounds.length - 1 - from, 1100, () => { n++; draw(); }); };
+    b.querySelector('[data-a="step"]').onclick = () => { stopAnim(b); if (n < rounds.length - 1) n++; draw(); };
+    b.querySelector('[data-a="reset"]').onclick = () => { stopAnim(b); n = 0; draw(); };
+  };
+  draw();
+};
+
+/* ---- monopoly MR: why cutting the price costs you on every unit ---- */
+WIDGETS.mranim = (b) => {
+  let q = 4, phase = 0;
+  const draw = () => {
+    const p0 = 12 - q, p1 = 11 - q, W = 440, H = 300, X = sc(0, 12, 44, W - 16), Y = sc(0, 12, H - 34, 18);
+    let s = axes(0, 12, 0, 12, X, Y, [0, 2, 4, 6, 8, 10, 12], [0, 2, 4, 6, 8, 10, 12], "Quantity", "Price");
+    s += mpoly([[0, p1], [q, p1], [q, 0], [0, 0]], X, Y, "fill:var(--c-s1);fill-opacity:.18");
+    if (phase >= 1) s += mpoly([[0, p0], [q, p0], [q, p1], [0, p1]], X, Y, MF.loss);
+    if (phase >= 2) s += mpoly([[q, p1], [q + 1, p1], [q + 1, 0], [q, 0]], X, Y, MF.profit);
+    s += mline(0, 12, 12, 0, X, Y, "stroke:var(--c-s1);stroke-width:2.5") + mline(0, 12, 6, 0, X, Y, "stroke:var(--c-s2);stroke-width:2;stroke-dasharray:6 4") + mtext(11, 1.6, "D", X, Y) + mtext(5.5, 1.5, "MR", X, Y);
+    s += `<circle cx="${X(q)}" cy="${Y(p0)}" r="4" style="fill:var(--muted)"/><circle cx="${X(q + 1)}" cy="${Y(p1)}" r="5" style="fill:var(--ink)"/>`;
+    const lost = q, gain = p1, mr = gain - lost;
+    const txt = [`To sell unit ${q + 1}, the price must fall from ${p0} to ${p1}.`, `Loss: the ${q} units you already sold now fetch 1 less each: <b>−${lost}</b> (red).`, `Gain: the new unit sells for <b>+${gain}</b> (green). So MR = ${gain} − ${lost} = <b>${mr}</b>, less than the price ${p1}. That's why MR lies below demand.`][phase];
+    b.innerHTML = `<p class="small">Demand P = 12 − Q. One seller, one price for everyone.</p>${svg(W, H, s, "Marginal revenue: loss on old units vs gain on the new unit")}<div class="ctrl"><label class="rng">Units sold now = <output>${q}</output><input id="w-mr-q" type="range" min="1" max="9" step="1" value="${q}"></label></div>${playRow()}<p class="small">${txt}</p>`;
+    b.querySelector("#w-mr-q").oninput = e => { stopAnim(b); q = +e.target.value; phase = 0; draw(); };
+    b.querySelector('[data-a="play"]').onclick = () => { phase = 0; draw(); stepper(b, 2, 1300, () => { phase++; draw(); }); };
+    b.querySelector('[data-a="step"]').onclick = () => { stopAnim(b); phase = (phase + 1) % 3; draw(); };
+    b.querySelector('[data-a="reset"]').onclick = () => { stopAnim(b); phase = 0; draw(); };
   };
   draw();
 };

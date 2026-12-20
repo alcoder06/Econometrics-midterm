@@ -322,6 +322,7 @@ ${IMG(fig1, "Supply shifts left from S1 to S2 with areas a to g")}
       { id: "tax", title: "Who really pays a tax", tags: ["tax-incidence"], html: R`
 <p>Whoever is <b>less able to walk away</b> pays more of a tax, whatever the law says about who writes the cheque.</p>
 ${TB(["Demand", "Who bears the tax"], [["Perfectly inelastic", "all on consumers"], ["Relatively inelastic", "mostly consumers"], ["Relatively elastic", "mostly producers"], ["Perfectly elastic", "all on producers"]])}
+${W("taxanim", "Animation: watch a tax open a wedge")}
 ${W("taxincidence", "Change the elasticity of demand")}
 <p class="small">Formula: the share passed on to consumers is $\dfrac{E_s}{E_s - E_d}$.</p>` },
       { id: "externalities", title: "Externalities", tags: ["externalities"], html: R`
@@ -370,6 +371,7 @@ ${TRAP(R`\$1 is where MR meets MC, not the price. The price is always read from 
 ${KEY("Strategic interdependence", "One firm's choices noticeably affect the others, so each must think about how its rivals will react. That's what monopolistic competition doesn't have.")}` },
       { id: "cournot", title: "Cournot: competing on quantities", tags: ["cournot"], html: R`
 <p>Each firm picks its output taking the other's output as given. A <b>reaction curve</b> shows a firm's best output for each output of its rival. The <b>Cournot equilibrium</b> is where the reaction curves cross: each firm is doing its best given the other, so neither wants to change alone (a Nash equilibrium).</p>
+${W("cournotanim", "Animation: firms react to each other until they settle")}
 ${W("oligopoly", "Reaction curves and four market outcomes")}` },
     ],
     patterns: [["Features of monopolistic competition", [1, 2], R`Differentiated products, downward-sloping demand, not price takers, P > MC.`], ["Short run, long run and entry", [3, 4, 5, 8], R`Price from the demand curve at MR = MC; profit leads to entry; demand and MR shift left until P = ATC.`], ["What makes an oligopoly", [6, 9], R`A few firms dominate, and strategic interdependence.`], ["Cournot and reaction curves", [7, 10], R`Each firm on its reaction curve; equilibrium where the curves cross.`]],
@@ -381,13 +383,15 @@ ${W("oligopoly", "Reaction curves and four market outcomes")}` },
       { id: "monopoly", title: "The monopoly benchmark: MR = MC", tags: ["monopoly-pricing"], html: R`
 <p>With linear demand $p = a - bQ$, marginal revenue has twice the slope: $MR = a - 2bQ$. Set $MR = MC$ to get $Q$, then <b>read the price off demand</b>.</p>
 ${EX("Seminar quiz", R`$p = 100 - 2Q$, $MC = 16$: $MR = 100 - 4Q = 16 \Rightarrow Q = 21$, and $p = 100 - 42 = 58$.`)}
-${TRAP(R`21 is the quantity, not the price. Always plug Q back into the demand curve.`)}` },
+${TRAP(R`21 is the quantity, not the price. Always plug Q back into the demand curve.`)}
+${W("mranim", "Animation: why MR is below the price")}` },
       { id: "stackelberg", title: "Stackelberg: the first-mover advantage", tags: ["stackelberg"], html: R`
 <p>The <b>leader</b> chooses its output first, knowing how the <b>follower</b> will react. Because reaction curves slope down (more from the leader → lower price → less from the follower), the leader commits to a big output.</p>
 <div class="mathblock">$$q_L = \frac{a - c}{2b}, \qquad q_F = \frac{a - c}{4b} \qquad\Rightarrow\qquad q_L = 2q_F$$</div>
 ${W("oligopoly", "Compare cartel, Stackelberg, Cournot and Bertrand")}` },
       { id: "bertrand", title: "Bertrand: competing on price", tags: ["bertrand"], html: R`
-<p>With <b>identical</b> products, buyers go to the cheaper firm, so a tiny price cut wins the <b>whole</b> market. Each firm keeps undercutting until <b>price = marginal cost</b> and profit is zero: the Bertrand paradox (two firms, yet the competitive outcome).</p>` },
+<p>With <b>identical</b> products, buyers go to the cheaper firm, so a tiny price cut wins the <b>whole</b> market. Each firm keeps undercutting until <b>price = marginal cost</b> and profit is zero: the Bertrand paradox (two firms, yet the competitive outcome).</p>
+${W("bertrandanim", "Animation: the price war, round by round")}` },
       { id: "cartels", title: "Cartels and the prisoners' dilemma", tags: ["cartels"], html: R`
 <p>Acting together as a cartel, firms can restrict output and earn monopoly profit. But each member can earn even more by <b>cheating</b> (producing more) while the others stick to the deal.</p>
 ${W("pdgame", "The cartel game")}
