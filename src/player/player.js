@@ -167,6 +167,8 @@ const StudyPlayer = (() => {
     let base = { q: q.q, o: q.o.slice(), a: q.a, x: q.x, fresh: false };
     if (fresh && q.v && q.v.length) { const v = pickOne(q.v); base = { q: v.q, o: v.o.slice(), a: v.a, x: v.x || q.x, fresh: true }; }
     let order = base.o.map((_, i) => i);
+    const pinned = base.o.some(o => /\b[A-E] (and|&) [A-E]\b|\bof the above\b|\b(all|any|none) of these\b/i.test(String(o)));
+    if (pinned) return { id: q.id, q: base.q, o: base.o, a: base.a, x: base.x, fresh: base.fresh };
     if (base.o.every(isNumOpt) && (ST.shuffle || base.fresh)) order.sort((i, j) => numOf(base.o[i]) - numOf(base.o[j]));
     else if (ST.shuffle || base.fresh) order = shuffle(order);
     return { id: q.id, q: base.q, o: order.map(i => base.o[i]), a: order.indexOf(base.a), x: base.x, fresh: base.fresh };

@@ -10,6 +10,14 @@ module.exports = function answerFigs({ figure, P, L, Tx }) {
   const ticksY = (vs, X, Y, x0 = 0) => vs.map(v => T(x0, v, String(v), X, Y, { anchor: "end", weight: 500, size: 11 })).join("");
   const ticksX = (vs, X, Y, y = 0, lab) => vs.map((v, i) => T(v, y, lab ? lab[i] : String(v), X, Y, { weight: 500, size: 11 })).join("");
   const F = {};
+  const curve = (fn, a, b, X, Y, c) => `<path d="${Array.from({ length: 41 }, (_, i) => { const x = a + (b - a) * i / 40; return (i ? "L" : "M") + X(x).toFixed(1) + "," + Y(fn(x)).toFixed(1); }).join(" ")}" fill="none" stroke="${c}" stroke-width="2.5"/>`;
+
+  // TW2 Q11: three utility shapes
+  F["s1-disc11"] = [figure(440, 300, [0, 10.5], [0, 11], pad, (X, Y) => {
+    let s = curve(x => Math.sqrt(10 * x), 0, 10, X, Y, DM) + curve(x => x, 0, 10, X, Y, G) + curve(x => x * x / 10, 0, 10, X, Y, SU);
+    s += T(2.2, 6.6, "risk averse: concave", X, Y, { anchor: "end", size: 11 }) + T(5.4, 4.6, "risk neutral: straight", X, Y, { anchor: "start", size: 11 }) + T(6.6, 2.6, "risk lover: convex", X, Y, { anchor: "start", size: 11 });
+    return s + ax("Income", "Utility", 10.5, 11, X, Y);
+  }, "Risk attitude = shape of the utility curve"), "Concave, straight and convex utility curves", "Concave: each extra dollar adds less utility, so losses hurt more than equal gains help. That is risk aversion."];
 
   // TW3 Q11: vertical supply, ceiling below equilibrium → transfer only
   F["s2-disc11"] = [figure(440, 300, [0, 10], [0, 10.5], pad, (X, Y) => {

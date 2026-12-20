@@ -81,7 +81,7 @@ function renderMd(src) {
 /* Whitelist sanitizer: anything outside it is unwrapped (kept as text) or dropped. */
 const SAN_TAGS = new Set(["b", "strong", "i", "em", "u", "sub", "sup", "br", "p", "ul", "ol", "li", "code", "pre", "h3", "h4", "div", "span", "table", "thead", "tbody", "tr", "th", "td", "img", "a", "hr"]);
 const SAN_DROP = new Set(["script", "style", "iframe", "object", "embed", "link", "meta", "form", "input", "button", "textarea", "select", "svg", "math", "template", "noscript", "frame", "frameset", "base"]);
-const SAN_CLASSES = new Set(["tbl-wrap", "t", "c", "callout", "key", "trap", "ex", "ct", "mathblock", "widget", "wt", "tag", "wbody", "stepper", "st", "k", "note", "muted", "small"]);
+const SAN_CLASSES = new Set(["tbl-wrap", "t", "c", "callout", "key", "trap", "ex", "ct", "mathblock", "widget", "wt", "tag", "wbody", "stepper", "st", "k", "note", "muted", "small", "game", "gp", "pr", "pc", "gk"]);
 function sanitize(html) {
   const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
   const walk = node => {

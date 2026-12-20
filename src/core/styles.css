@@ -292,6 +292,21 @@ table.t th, table.t td { padding: 8px 12px; border-bottom: 1px solid var(--line)
 table.t th { background: var(--surface-2); font-weight: 600; font-size: 0.84rem; color: var(--ink-2); }
 table.t tr:last-child td { border-bottom: 0; }
 table.t td.c, table.t th.c { text-align: center; }
+/* game-theory payoff matrix */
+.tbl-wrap.game { border: 0; overflow-x: auto; margin: 6px 0; }
+table.t.game { width: auto; margin: 0 auto; border-collapse: separate; border-spacing: 0; font-size: 1rem; }
+table.t.game th, table.t.game td { text-align: center; vertical-align: middle; border: 0; padding: 10px 18px; }
+table.t.game th { background: transparent; }
+table.t.game th.gp { font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; }
+table.t.game th.gp.pr { color: var(--accent-strong); writing-mode: vertical-rl; transform: rotate(180deg); padding: 8px 6px; }
+table.t.game th.gp.pc { color: var(--warn); }
+table.t.game td { border: 1px solid var(--line); background: var(--surface-2); min-width: 92px; font-weight: 600; font-variant-numeric: tabular-nums; }
+table.t.game tr:last-child td { border-bottom: 1px solid var(--line); }
+table.t.game td span.pr { color: var(--accent-strong); }
+table.t.game td span.pc { color: var(--warn); }
+p.gk { text-align: center; margin: 4px 0 0; font-size: 0.8rem; color: var(--muted); }
+p.gk span.pr { color: var(--accent-strong); font-weight: 600; }
+p.gk span.pc { color: var(--warn); font-weight: 600; }
 .pattern { display: grid; gap: 8px; padding: 14px 16px; border-radius: var(--r-md); background: var(--surface-2); border: 1px solid var(--line); }
 .pattern .ph { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .pattern .ph b { font-weight: 600; }

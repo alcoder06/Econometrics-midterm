@@ -27,7 +27,7 @@ Your progress is saved in your own browser, separately for each subject, and nev
 | Subject | Questions | Notes |
 |---|---|---|
 | Econometrics Midterm (WIUT 5ECON012C) | 211 | Stata output reproduced from the real datasets. The FoS answer keys (Stata Q28, Q29, Q30, Q32) are inferred and marked **Key unverified**. |
-| Intermediate Microeconomics (WIUT 5ECON010C) | 90 + 46 written | All seminar MCQs from TW2–TW11 (TW9 had no sheet), each seminar its own section, with interactive diagrams (price controls, tax incidence, price discrimination, the four market structures, Cournot/Stackelberg/Bertrand, cartels). A **Written** page holds every discussion question and exercise from TW3–TW11 with step-by-step model answers, plus oligopoly drills. The mock exam draws 20 MCQs across all nine seminars. Four quiz figures weren't available and are redrawn to match the answer keys. |
+| Intermediate Microeconomics (WIUT 5ECON010C) | 90 + 51 written | All seminar MCQs from TW2–TW11 (TW9 had no sheet), each seminar its own section, with interactive diagrams (price controls, tax incidence, price discrimination, the four market structures, Cournot/Stackelberg/Bertrand, cartels). A **Written** page holds every discussion question and exercise from TW2–TW11 with step-by-step model answers, plus oligopoly drills. The mock exam draws 20 MCQs across all nine seminars. Four quiz figures weren't available and are redrawn to match the answer keys. |
 
 Direct links open a subject straight away, e.g. [`#pack-microeconomics`](https://alcoder06.github.io/Econometrics-midterm/#pack-microeconomics) or [`#pack-econometrics`](https://alcoder06.github.io/Econometrics-midterm/#pack-econometrics).
 
